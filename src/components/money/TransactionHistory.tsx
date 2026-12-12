@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { EXPENSE_CATEGORIES, isExpenseCategory } from '../../data/expenseCategories';
 import { usePockoStore } from '../../store/usePockoStore';
-import type { ReviewTransaction, SpendDateRange } from '../../types/pocko';
+import type { IncomeEntry, ReviewTransaction, SpendDateRange } from '../../types/pocko';
 import { formatIDR } from '../../utils/currency';
 import { expenseDate, formatExpenseDate } from '../../utils/expenseDate';
 
@@ -101,10 +101,17 @@ function ExpenseCorrection({ entry, deleting, onClose }: {
   );
 }
 
-export function ExpenseHistory({ dateRange }: { dateRange?: SpendDateRange } = {}) {
+type HistoryRow = {
+  title: string;
+  details: string;
+  day: string | undefined;
+} & ({ kind: 'expense'; entry: ReviewTransaction } | { kind: 'income'; entry: IncomeEntry });
+
+export function TransactionHistory({ expenseRange }: { expenseRange?: SpendDateRange }) {
   const accounts = usePockoStore((state) => state.accounts);
   const queue = usePockoStore((state) => state.reviewQueue);
   const reviewed = usePockoStore((state) => state.reviewedTransactions);
+  const income = usePockoStore((state) => expenseRange ? undefined : state.incomeEntries);
   const [query, setQuery] = useState('');
   const [accountId, setAccountId] = useState('');
   const [limit, setLimit] = useState(pageSize);
@@ -113,11 +120,17 @@ export function ExpenseHistory({ dateRange }: { dateRange?: SpendDateRange } = {
 
   const search = query.trim().toLowerCase();
   const accountNames = new Map(accounts.map((account) => [account.id, account.name]));
-  const entries = [...queue, ...reviewed]
-    .filter((entry) => !accountId || (entry.accountId ?? unassigned) === accountId)
-    .filter((entry) => `${entry.merchant} ${entry.category}`.toLowerCase().includes(search))
-    .map((entry) => ({ entry, day: expenseDate(entry) }))
-    .filter(({ day }) => !dateRange || (day && day >= dateRange.start && day <= dateRange.end))
+  const expenseRows = [...queue, ...reviewed].map((entry): HistoryRow => ({
+    kind: 'expense', entry, title: entry.merchant, details: entry.category, day: expenseDate(entry),
+  }));
+  const incomeRows = (income ?? []).map((entry): HistoryRow => ({
+    kind: 'income', entry, title: entry.title, details: entry.salaryCycle ? 'Pemasukan otomatis' : 'Pemasukan',
+    day: entry.receivedOn,
+  }));
+  const entries = [...expenseRows, ...incomeRows]
+    .filter(({ day }) => !expenseRange || (day && day >= expenseRange.start && day <= expenseRange.end))
+    .filter(({ entry }) => !accountId || (entry.accountId ?? unassigned) === accountId)
+    .filter(({ title, details }) => `${title} ${details}`.toLowerCase().includes(search))
     .sort((a, b) => (b.day ?? '').localeCompare(a.day ?? '') ||
       (b.entry.createdAt ?? '').localeCompare(a.entry.createdAt ?? ''));
 
@@ -131,12 +144,12 @@ export function ExpenseHistory({ dateRange }: { dateRange?: SpendDateRange } = {
   return (
     <section className="mt-4">
       {notice && <p role="status" className="mb-3 text-xs font-bold text-emerald-700 dark:text-emerald-300">{notice}</p>}
-      {!dateRange && <div className="grid grid-cols-2 gap-2 text-xs font-bold text-zinc-600 dark:text-zinc-300">
+      {!expenseRange && <div className="grid grid-cols-2 gap-2 text-xs font-bold text-zinc-600 dark:text-zinc-300">
         <label>
-          Cari pengeluaran
+          Cari transaksi
           <input type="search" value={query} className={fieldClass}
             onChange={(event) => { setQuery(event.target.value); setLimit(pageSize); }}
-            placeholder="Merchant atau kategori" />
+            placeholder="Nama atau kategori" />
         </label>
         <label>
           Akun
@@ -152,29 +165,31 @@ export function ExpenseHistory({ dateRange }: { dateRange?: SpendDateRange } = {
       </div>}
       {entries.length === 0 ? (
         <p className="mt-5 rounded-2xl bg-zinc-50 p-4 text-sm text-zinc-600 dark:bg-white/5 dark:text-zinc-300">
-          {dateRange ? 'Belum ada pengeluaran di tanggal yang dipilih.'
-            : query || accountId ? 'Tidak ada pengeluaran yang cocok.' : 'Belum ada pengeluaran tercatat.'}
+          {expenseRange ? 'Belum ada pengeluaran di tanggal yang dipilih.'
+            : search || accountId ? 'Tidak ada transaksi yang cocok.' : 'Belum ada transaksi tercatat.'}
         </p>
       ) : (
         <ul className="mt-3 divide-y divide-zinc-900/6 dark:divide-white/8">
-          {entries.slice(0, limit).map(({ entry, day }) => (
-            <li key={entry.id} className="flex items-start justify-between gap-3 py-3">
+          {entries.slice(0, limit).map(({ entry, day, kind, title, details }) => (
+            <li key={`${kind}:${entry.id}`} className="flex items-start justify-between gap-3 py-3">
               <div className="min-w-0">
-                <p className="wrap-break-word text-sm font-extrabold">{entry.merchant}</p>
+                <p className="wrap-break-word text-sm font-extrabold">{title}</p>
                 <p className="wrap-break-word text-xs text-zinc-600 dark:text-zinc-300">
-                  {entry.category} · {accountNames.get(entry.accountId ?? '') ?? 'Tanpa akun'}
+                  {details} · {accountNames.get(entry.accountId ?? '') ?? 'Tanpa akun'}
                 </p>
                 {day ? (
                   <time dateTime={day} className="tabular-nums text-[11px] text-zinc-500">
                     {formatExpenseDate(day)}
                   </time>
-                ) : (
+                ) : kind === 'expense' && (
                   <p className="text-[11px] text-zinc-500">{entry.dateTime}</p>
                 )}
               </div>
               <div className="shrink-0 text-right">
-                <span className="tabular-nums text-sm font-extrabold">{formatIDR(-entry.amount)}</span>
-                <div className="mt-1 flex justify-end gap-0.5">
+                <span className={`tabular-nums text-sm font-extrabold ${kind === 'income' ? 'text-emerald-700 dark:text-emerald-300' : ''}`}>
+                  {kind === 'income' ? `+${formatIDR(entry.amount)}` : formatIDR(-entry.amount)}
+                </span>
+                {kind === 'expense' && <div className="mt-1 flex justify-end gap-0.5">
                   <button type="button" className={actionClass} aria-label={`Edit ${entry.merchant}`}
                     onClick={() => setCorrection({ entry, deleting: false })}>
                     <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
@@ -183,7 +198,7 @@ export function ExpenseHistory({ dateRange }: { dateRange?: SpendDateRange } = {
                     onClick={() => setCorrection({ entry, deleting: true })}>
                     <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                   </button>
-                </div>
+                </div>}
               </div>
             </li>
           ))}

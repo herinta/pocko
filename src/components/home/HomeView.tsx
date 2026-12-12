@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useDaySnapshots, useJakartaToday, usePockoStore } from '../../store/usePockoStore';
 import { addCalendarDays, formatExpenseDate } from '../../utils/expenseDate';
-import { ExpenseHistory } from '../money/ExpenseHistory';
+import { TransactionHistory } from '../money/TransactionHistory';
 import { PockoLogo } from '../shared/PockoLogo';
 import { formatIDR } from '../../utils/currency';
 import { HourlySpendChart } from './HourlySpendChart';
@@ -135,7 +135,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ embedded = false }) => {
             Tambah pengeluaran
           </button>
         </div>
-        <ExpenseHistory key={`${shownRange.start}/${shownRange.end}`} dateRange={shownRange} />
+        <TransactionHistory key={`${shownRange.start}/${shownRange.end}`} expenseRange={shownRange} />
       </section>
     </div>
   );

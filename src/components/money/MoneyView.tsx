@@ -23,15 +23,15 @@ import { formatIDR } from '../../utils/currency';
 import { formatExpenseDate } from '../../utils/expenseDate';
 import { AccountForm } from './AccountForm';
 import { AccountTransferPanel } from './AccountTransferPanel';
-import { ExpenseHistory } from './ExpenseHistory';
 import { IncomePanel } from './IncomePanel';
+import { TransactionHistory } from './TransactionHistory';
 
 interface MoneyViewProps {
   embedded?: boolean;
 }
 
 type ShortcutModalType = 'subscriptions' | 'account_form' | 'add_bill' | 'bill_date'
-  | 'transfer' | 'expense_history' | 'income' | null;
+  | 'transfer' | 'transaction_history' | 'income' | null;
 const billMonthFormat = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', month: 'long', year: 'numeric' });
 
 function AccountPicker({ accounts, value, onChange }: {
@@ -61,9 +61,8 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
   const accounts = usePockoStore((s) => s.accounts);
   const salarySettings = usePockoStore((s) => s.salarySettings);
   const salaryAccounts = identifySalaryAccounts(accounts, salarySettings);
-  const incomeCount = usePockoStore((s) => s.incomeEntries.length);
   const saving = usePockoStore((s) => s.moneySaving);
-  const expenseCount = usePockoStore((s) => s.reviewedTransactions.length + s.reviewQueue.length);
+  const transactionCount = usePockoStore((s) => s.reviewedTransactions.length + s.reviewQueue.length + s.incomeEntries.length);
   const breakdown = useSpendingBreakdown('month');
   const budgets = useMonthlyBudgets();
   const today = useJakartaToday();
@@ -191,11 +190,11 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
       Icon: Wallet, iconClass: greenIcon, onClick: () => setMoneySubView('budget'),
     },
     {
-      title: 'Riwayat pengeluaran', description: `${expenseCount} transaksi`, Icon: List,
-      iconClass: blueIcon, onClick: () => openModal('expense_history'),
+      title: 'Riwayat transaksi', description: `${transactionCount} transaksi`, Icon: List,
+      iconClass: blueIcon, onClick: () => openModal('transaction_history'),
     },
     {
-      title: 'Pemasukan', description: incomeCount ? `${incomeCount} catatan terbaru` : 'Catat pemasukan dan atur gaji otomatis',
+      title: 'Pemasukan', description: 'Catat pemasukan dan atur gaji otomatis',
       Icon: ArrowDownLeft, iconClass: greenIcon, onClick: () => openModal('income'),
     },
   ];
@@ -450,7 +449,7 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
                   {activeModal === 'add_bill' && 'Add Upcoming Bill'}
                   {activeModal === 'bill_date' && 'Ubah tanggal tagihan'}
                   {activeModal === 'transfer' && 'Transfer antar akun'}
-                  {activeModal === 'expense_history' && 'Riwayat pengeluaran'}
+                  {activeModal === 'transaction_history' && 'Riwayat transaksi'}
                   {activeModal === 'income' && 'Pemasukan'}
                 </h3>
                 <button
@@ -469,7 +468,7 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
                 <AccountForm key={editingAccount?.id ?? 'new'} account={editingAccount} onSaved={() => openModal(null)} />
               )}
               {activeModal === 'transfer' && <AccountTransferPanel onAddAccount={() => editAccount()} />}
-              {activeModal === 'expense_history' && <ExpenseHistory />}
+              {activeModal === 'transaction_history' && <TransactionHistory />}
               {activeModal === 'income' && <IncomePanel onAddAccount={() => editAccount()} />}
 
               {activeModal === 'subscriptions' && (

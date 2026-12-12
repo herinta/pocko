@@ -122,7 +122,6 @@ function SalarySettings() {
 
 export function IncomePanel({ onAddAccount }: { onAddAccount: () => void }) {
   const accounts = usePockoStore((state) => state.accounts);
-  const entries = usePockoStore((state) => state.incomeEntries);
   const salaryAccountId = usePockoStore((state) => state.salarySettings?.accountId);
   const addIncome = usePockoStore((state) => state.addIncome);
   const saving = usePockoStore((state) => state.moneySaving);
@@ -134,7 +133,6 @@ export function IncomePanel({ onAddAccount }: { onAddAccount: () => void }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const request = useRef<{ key: string; id: string }>(null);
-  const names = new Map(accounts.map((account) => [account.id, account.name]));
   const accountId = accountChoice ?? salaryAccountId ?? defaultSpendAccountId(accounts) ?? '';
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -190,27 +188,6 @@ export function IncomePanel({ onAddAccount }: { onAddAccount: () => void }) {
         </form>
       )}
       <SalarySettings />
-      <section className="mt-5 border-t border-zinc-900/8 pt-4 dark:border-white/10">
-        <h4 className="text-sm font-extrabold">Riwayat pemasukan</h4>
-        {entries.length === 0 ? (
-          <p className="mt-2 text-xs text-zinc-500">Belum ada pemasukan tercatat.</p>
-        ) : (
-          <ul className="mt-1 divide-y divide-zinc-900/8 dark:divide-white/10">
-            {entries.map((entry) => (
-              <li key={entry.id} className="flex items-start justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <p className="wrap-break-word text-sm font-bold">{entry.title}</p>
-                  <p className="tabular-nums text-xs text-zinc-600 dark:text-zinc-300">
-                    <time dateTime={entry.receivedOn}>{formatExpenseDate(entry.receivedOn)}</time>
-                    {' · '}{names.get(entry.accountId) ?? 'Akun'}{entry.salaryCycle && ' · Otomatis'}
-                  </p>
-                </div>
-                <span className="tabular-nums shrink-0 text-sm font-bold text-emerald-700 dark:text-emerald-300">+{formatIDR(entry.amount)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </>
   );
 }
