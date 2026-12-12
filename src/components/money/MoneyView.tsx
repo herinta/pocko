@@ -17,7 +17,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { identifySalaryAccounts, totalAccountBalance, useJakartaToday, useMonthlyBudgets, usePockoStore, useSpendingBreakdown } from '../../store/usePockoStore';
+import { identifySalaryAccounts, totalAccountBalance, useJakartaToday, useMonthlyBudgets, usePockoStore } from '../../store/usePockoStore';
 import type { AccountItem, UpcomingBill } from '../../types/pocko';
 import { formatIDR } from '../../utils/currency';
 import { formatExpenseDate } from '../../utils/expenseDate';
@@ -63,7 +63,6 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
   const salaryAccounts = identifySalaryAccounts(accounts, salarySettings);
   const saving = usePockoStore((s) => s.moneySaving);
   const transactionCount = usePockoStore((s) => s.reviewedTransactions.length + s.reviewQueue.length + s.incomeEntries.length);
-  const breakdown = useSpendingBreakdown('month');
   const budgets = useMonthlyBudgets();
   const today = useJakartaToday();
   const totalBalance = totalAccountBalance(accounts);
@@ -198,13 +197,6 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
       Icon: ArrowDownLeft, iconClass: greenIcon, onClick: () => openModal('income'),
     },
   ];
-  if (!embedded) {
-    shortcuts.push({
-      title: 'Spending Breakdown', description: `${breakdown.periodLabel} · ${formatIDR(breakdown.totalSpent)}`,
-      Icon: PieChartIcon, iconClass: blueIcon, onClick: () => setMoneySubView('breakdown'),
-    });
-  }
-
   return (
     <div className={embedded ? 'w-full' : 'mx-auto flex w-full max-w-[430px] flex-col px-4 pt-4 pb-28'}>
       {/* Mobile Header */}
