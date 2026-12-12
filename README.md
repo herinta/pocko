@@ -42,7 +42,7 @@ pocko/
 └── src/
     ├── main.tsx
     ├── index.css                  # Design tokens, typography, theme variables
-    ├── App.tsx                    # Adaptive Shell (Onboarding, Mobile View, Desktop Bento)
+    ├── App.tsx                    # Adaptive shell (Mobile View, Desktop Bento)
     ├── types/
     │   └── pocko.ts               # Strict TypeScript domain models
     ├── data/
@@ -54,8 +54,6 @@ pocko/
     │   │   ├── ScenicBackdrop.tsx # Organic meadow (Light) & midnight forest (Dark) SVG art
     │   │   ├── PockoLogo.tsx
     │   │   └── BottomNav.tsx      # 4-tab floating mobile pill navigation
-    │   ├── onboarding/
-    │   │   └── OnboardingScreen.tsx
     │   ├── home/
     │   │   ├── HomeView.tsx       # Mobile Home & Bento Spend Card
     │   │   └── HourlySpendChart.tsx
@@ -88,6 +86,10 @@ npm run dev
 # 3. Type-check and build for production
 npm run build
 ```
+
+## Pasang di Home Screen
+
+Buka Pocko dari alamat HTTPS yang sudah dideploy. Di Safari iPhone, pilih **Share → Add to Home Screen** dan aktifkan **Open as Web App** jika tersedia. Di Chrome Android, pilih **Install app** dari menu browser. Jika ikon lama berupa pintasan browser, hapus pintasan tersebut dan pasang ulang dari situs terbaru.
 
 ## Setup Supabase untuk akses pribadi
 

@@ -68,7 +68,6 @@ import { addCalendarDays, calendarDayDifference, expenseDate, expenseHour, forma
 export type SupabaseStatus = 'connecting' | 'connected' | 'local';
 
 interface PockoState {
-  hasOnboarded: boolean;
   darkMode: boolean;
   activeTab: TabId;
   moneySubView: MoneySubView;
@@ -102,8 +101,6 @@ interface PockoState {
 
   // Actions
   hydrateFromSupabase: () => Promise<void>;
-  completeOnboarding: () => void;
-  reopenOnboarding: () => void;
   toggleDarkMode: () => void;
   setActiveTab: (tab: TabId) => void;
   setMoneySubView: (view: MoneySubView) => void;
@@ -510,7 +507,6 @@ export const usePockoStore = create<PockoState>((set, get) => {
   }
 
   return {
-  hasOnboarded: false,
   darkMode: false,
   activeTab: 'home',
   moneySubView: 'overview',
@@ -575,10 +571,6 @@ export const usePockoStore = create<PockoState>((set, get) => {
       chatMessages: data.chatMessages,
     });
   },
-
-  completeOnboarding: () => set({ hasOnboarded: true }),
-
-  reopenOnboarding: () => set({ hasOnboarded: false }),
 
   toggleDarkMode: () =>
     set((state) => {
@@ -681,8 +673,6 @@ export const usePockoStore = create<PockoState>((set, get) => {
 
   checkScheduledReminders: () => {
     const state = get();
-    if (!state.hasOnboarded) return;
-
     const now = new Date();
     const localDay = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const localMinutes = now.getHours() * 60 + now.getMinutes();

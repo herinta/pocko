@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { isAuthError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import type { Session } from '@supabase/supabase-js';
-import { LogOut } from 'lucide-react';
 import { supabase } from '../../../utils/supabase';
 import { WORKSPACE_ID } from '../../lib/pockoSupabase';
 import { usePockoStore } from '../../store/usePockoStore';
@@ -152,18 +151,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (!supabase && import.meta.env.DEV) return children;
 
   if (!recovering && userId && access?.userId === userId && access.allowed) {
-    return (
-      <>
-        <header className="flex min-h-10 items-center justify-end gap-3 border-b border-black/5 bg-[#F7F6F2] px-4 dark:border-white/8 dark:bg-[#0B151D]">
-          {error && <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">{error}</p>}
-          <button type="button" disabled={pending} onClick={() => void signOut()}
-            className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-zinc-600 hover:text-zinc-950 disabled:opacity-60 dark:text-zinc-300 dark:hover:text-white">
-            <LogOut className="h-3.5 w-3.5" /> Keluar
-          </button>
-        </header>
-        {children}
-      </>
-    );
+    return children;
   }
 
   return (

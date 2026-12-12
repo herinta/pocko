@@ -9,7 +9,6 @@ import { QuickAddSpendModal } from './components/home/QuickAddSpendModal';
 import { BudgetPage } from './components/money/BudgetPage';
 import { MoneyView } from './components/money/MoneyView';
 import { SpendingBreakdown } from './components/money/SpendingBreakdown';
-import { OnboardingScreen } from './components/onboarding/OnboardingScreen';
 import { RemindersSettingsModal } from './components/reminders/RemindersSettingsModal';
 import { SpendReminderBanner } from './components/reminders/SpendReminderBanner';
 import { ReviewDeckView } from './components/review/ReviewDeckView';
@@ -18,7 +17,6 @@ import { ScenicBackdrop } from './components/shared/ScenicBackdrop';
 import { usePockoStore } from './store/usePockoStore';
 
 function Workspace() {
-  const hasOnboarded = usePockoStore((s) => s.hasOnboarded);
   const activeTab = usePockoStore((s) => s.activeTab);
   const moneySubView = usePockoStore((s) => s.moneySubView);
   const setMoneySubView = usePockoStore((s) => s.setMoneySubView);
@@ -32,7 +30,6 @@ function Workspace() {
   }, [hydrateFromSupabase]);
 
   useEffect(() => {
-    if (!hasOnboarded) return;
     const url = new URL(window.location.href);
     if (url.searchParams.get('habit') === 'lunch') {
       url.searchParams.delete('habit');
@@ -59,11 +56,7 @@ function Workspace() {
       document.removeEventListener('visibilitychange', onFocus);
       navigator.serviceWorker?.removeEventListener('message', onNotificationClick);
     };
-  }, [hasOnboarded, checkScheduledReminders, openLunchReminder]);
-
-  if (!hasOnboarded) {
-    return <OnboardingScreen />;
-  }
+  }, [checkScheduledReminders, openLunchReminder]);
 
   const showScenicBackdrop =
     activeTab === 'home' || (activeTab === 'money' && moneySubView === 'overview');
@@ -71,7 +64,7 @@ function Workspace() {
   return (
     <div className="min-h-dvh w-full bg-[#F7F6F2] text-zinc-900 dark:bg-[#0B151D] dark:text-white">
       {/* MOBILE / COMPACT VIEW (< 1024px, exact 1:1 mobile design < 768px) */}
-      <div className="relative min-h-dvh w-full overflow-x-hidden lg:hidden">
+      <div className="relative min-h-dvh w-full overflow-x-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:hidden">
         {showScenicBackdrop && (
           <ScenicBackdrop
             variant={activeTab === 'money' ? 'peach' : 'meadow'}

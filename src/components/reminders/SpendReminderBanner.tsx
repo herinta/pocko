@@ -52,7 +52,7 @@ export const SpendReminderBanner: React.FC = () => {
   return (
     <AnimatePresence>
       {activeReminder && (
-        <div className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3 sm:top-5">
+        <div className="pointer-events-none fixed inset-x-0 top-[calc(0.75rem+env(safe-area-inset-top))] z-50 flex justify-center px-3">
           <motion.div
             key={activeReminder.id}
             initial={{ y: -28, opacity: 0, scale: 0.96 }}

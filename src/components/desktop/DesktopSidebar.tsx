@@ -6,7 +6,6 @@ import {
   MessageCircle,
   Moon,
   Plane,
-  RotateCcw,
   Sun,
   Trophy,
   Wallet,
@@ -36,7 +35,6 @@ export const DesktopSidebar: React.FC = () => {
   const reviewCount = usePockoStore((s) => s.reviewQueue.length);
   const goalBucket = usePockoStore((s) => s.goalBucket);
   const setAiOpen = usePockoStore((s) => s.setAiOpen);
-  const reopenOnboarding = usePockoStore((s) => s.reopenOnboarding);
   const supabaseStatus = usePockoStore((s) => s.supabaseStatus);
   const hasSyncError = usePockoStore((s) => Boolean(s.supabaseError));
   const hydrateFromSupabase = usePockoStore((s) => s.hydrateFromSupabase);
@@ -161,15 +159,6 @@ export const DesktopSidebar: React.FC = () => {
             )}
           </button>
 
-          <button
-            type="button"
-            title="Replay onboarding screen"
-            onClick={reopenOnboarding}
-            className="flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-zinc-900/8 bg-white px-3 py-2 text-xs font-semibold text-zinc-500 transition hover:bg-zinc-50 hover:text-zinc-800 dark:border-white/10 dark:bg-white/6 dark:text-zinc-400 dark:hover:text-white"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Intro</span>
-          </button>
         </div>
       </div>
     </aside>

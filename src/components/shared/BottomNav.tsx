@@ -16,7 +16,7 @@ export const BottomNav: React.FC = () => {
   const reviewCount = usePockoStore((s) => s.reviewQueue.length);
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 lg:hidden">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-4 lg:hidden">
       <nav
         aria-label="Primary navigation"
         className="pointer-events-auto flex w-full max-w-[360px] items-center justify-between rounded-full border border-zinc-900/8 bg-white/92 px-2 py-1.5 shadow-[0_14px_34px_-10px_rgba(24,24,27,0.18)] backdrop-blur-xl dark:border-white/10 dark:bg-[#16232D]/92 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)]"
