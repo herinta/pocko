@@ -6,7 +6,6 @@ import {
   ArrowRightLeft,
   Banknote,
   CalendarClock,
-  ChevronRight,
   List,
   Pencil,
   PiggyBank,
@@ -14,7 +13,6 @@ import {
   Plus,
   Repeat,
   Search,
-  Sparkles,
   Trash2,
   Wallet,
   X,
@@ -32,7 +30,7 @@ interface MoneyViewProps {
   embedded?: boolean;
 }
 
-type ShortcutModalType = 'subscriptions' | 'recap' | 'account_form' | 'add_bill' | 'bill_date'
+type ShortcutModalType = 'subscriptions' | 'account_form' | 'add_bill' | 'bill_date'
   | 'transfer' | 'expense_history' | 'income' | null;
 const billMonthFormat = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', month: 'long', year: 'numeric' });
 
@@ -65,8 +63,7 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
   const salaryAccounts = identifySalaryAccounts(accounts, salarySettings);
   const incomeCount = usePockoStore((s) => s.incomeEntries.length);
   const saving = usePockoStore((s) => s.moneySaving);
-  const reviewed = usePockoStore((s) => s.reviewedTransactions);
-  const pendingReviewCount = usePockoStore((s) => s.reviewQueue.length);
+  const expenseCount = usePockoStore((s) => s.reviewedTransactions.length + s.reviewQueue.length);
   const breakdown = useSpendingBreakdown('month');
   const budgets = useMonthlyBudgets();
   const today = useJakartaToday();
@@ -181,6 +178,33 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
     setNewSubCadence('');
     setSubAccount('');
   };
+
+  const greenIcon = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300';
+  const blueIcon = 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300';
+  const shortcuts = [
+    {
+      title: 'Subscriptions', description: `${activeSubs.length} active`, Icon: Repeat,
+      iconClass: greenIcon, onClick: () => openModal('subscriptions'),
+    },
+    {
+      title: 'Budget bulanan', description: budgets.length ? `${budgets.length} kategori siklus ini` : 'Atur batas per kategori',
+      Icon: Wallet, iconClass: greenIcon, onClick: () => setMoneySubView('budget'),
+    },
+    {
+      title: 'Riwayat pengeluaran', description: `${expenseCount} transaksi`, Icon: List,
+      iconClass: blueIcon, onClick: () => openModal('expense_history'),
+    },
+    {
+      title: 'Pemasukan', description: incomeCount ? `${incomeCount} catatan terbaru` : 'Catat pemasukan dan atur gaji otomatis',
+      Icon: ArrowDownLeft, iconClass: greenIcon, onClick: () => openModal('income'),
+    },
+  ];
+  if (!embedded) {
+    shortcuts.push({
+      title: 'Spending Breakdown', description: `${breakdown.periodLabel} · ${formatIDR(breakdown.totalSpent)}`,
+      Icon: PieChartIcon, iconClass: blueIcon, onClick: () => setMoneySubView('breakdown'),
+    });
+  }
 
   return (
     <div className={embedded ? 'w-full' : 'mx-auto flex w-full max-w-[430px] flex-col px-4 pt-4 pb-28'}>
@@ -300,88 +324,18 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
 
       </div>
 
-      {/* Shortcuts */}
-      <div className="relative z-10 mt-3.5 grid grid-cols-2 gap-2.5">
-        <button
-          type="button"
-          onClick={() => openModal('subscriptions')}
-          className="pocko-card flex cursor-pointer flex-col items-start rounded-2xl p-3 text-left transition hover:-translate-y-0.5 active:scale-[0.98]"
-        >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-            <Repeat className="h-3.5 w-3.5" />
-          </span>
-          <span className="mt-2.5 text-xs font-bold text-zinc-900 dark:text-white">
-            Subscriptions
-          </span>
-          <span className="tabular-nums text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
-            {activeSubs.length} active
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => openModal('recap')}
-          className="pocko-card flex cursor-pointer flex-col items-start rounded-2xl p-3 text-left transition hover:-translate-y-0.5 active:scale-[0.98]"
-        >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300">
-            <Sparkles className="h-3.5 w-3.5" />
-          </span>
-          <span className="mt-2.5 text-xs font-bold text-zinc-900 dark:text-white">
-            Review recap
-          </span>
-          <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-            {reviewed.length} reviewed
-          </span>
-        </button>
-
-
-      </div>
-
-      <button type="button" onClick={() => setMoneySubView('budget')}
-        className="pocko-card relative z-10 mt-3.5 flex w-full cursor-pointer items-center justify-between gap-3 rounded-[22px] px-4 py-3 text-left">
-        <span className="flex items-center gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-            <Wallet aria-hidden="true" className="h-4 w-4" />
-          </span>
-          <span>
-            <span className="block text-xs font-extrabold">Budget bulanan</span>
-            <span className="tabular-nums block text-[11px] text-zinc-500">
-              {budgets.length ? `${budgets.length} kategori siklus ini` : 'Atur batas per kategori'}
+      <section aria-label="Menu Money" className="relative z-10 mt-3.5 grid grid-cols-2 gap-2.5">
+        {shortcuts.map(({ title, description, Icon, iconClass, onClick }) => (
+          <button key={title} type="button" onClick={onClick}
+            className="pocko-card flex min-w-0 cursor-pointer flex-col items-start rounded-2xl p-3 text-left transition hover:-translate-y-0.5 active:scale-[0.98]">
+            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${iconClass}`}>
+              <Icon aria-hidden="true" className="h-3.5 w-3.5" />
             </span>
-          </span>
-        </span>
-        <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
-      </button>
-
-      <button type="button" onClick={() => openModal('expense_history')}
-        className="pocko-card relative z-10 mt-3.5 flex w-full cursor-pointer items-center justify-between gap-3 rounded-[22px] px-4 py-3 text-left">
-        <span className="flex items-center gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
-            <List aria-hidden="true" className="h-4 w-4" />
-          </span>
-          <span>
-            <span className="block text-xs font-extrabold">Riwayat pengeluaran</span>
-            <span className="tabular-nums block text-[11px] text-zinc-500">{reviewed.length + pendingReviewCount} transaksi</span>
-          </span>
-        </span>
-        <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
-      </button>
-
-      <button type="button" onClick={() => openModal('income')}
-        className="pocko-card relative z-10 mt-3.5 flex w-full cursor-pointer items-center justify-between gap-3 rounded-[22px] px-4 py-3 text-left">
-        <span className="flex items-center gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-            <ArrowDownLeft aria-hidden="true" className="h-4 w-4" />
-          </span>
-          <span>
-            <span className="block text-xs font-extrabold">Pemasukan</span>
-            <span className="tabular-nums block text-[11px] text-zinc-500">
-              {incomeCount ? `${incomeCount} catatan terbaru` : 'Catat pemasukan dan atur gaji otomatis'}
-            </span>
-          </span>
-        </span>
-        <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
-      </button>
+            <span className="mt-2.5 text-xs font-bold text-zinc-900 dark:text-white">{title}</span>
+            <span className="tabular-nums text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">{description}</span>
+          </button>
+        ))}
+      </section>
 
       {/* Coming up */}
       <div className="relative z-10 mt-5">
@@ -453,30 +407,6 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
         {!activeModal && formError && <p role="alert" className="mt-2 text-xs text-rose-700 dark:text-rose-300">{formError}</p>}
       </div>
 
-      {/* Quick link to April Breakdown on Mobile */}
-      {!embedded && (
-        <button
-          type="button"
-          onClick={() => setMoneySubView('breakdown')}
-          className="pocko-card relative z-10 mt-3.5 flex cursor-pointer items-center justify-between rounded-[22px] px-4 py-3.5 text-left transition hover:scale-[1.01]"
-        >
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300">
-              <PieChartIcon className="h-4 w-4" />
-            </span>
-            <div>
-              <div className="text-xs font-bold text-zinc-900 dark:text-white">
-                Spending Breakdown
-              </div>
-              <div className="tabular-nums text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                {breakdown.periodLabel} · {formatIDR(breakdown.totalSpent)}
-              </div>
-            </div>
-          </div>
-          <ChevronRight className="h-4 w-4 text-zinc-400" />
-        </button>
-      )}
-
       {createPortal(<AnimatePresence>
         {activeModal && (
           <motion.div
@@ -516,7 +446,6 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
               <div className="flex items-center justify-between">
                 <h3 id={titleId} className="text-base font-extrabold text-zinc-900 dark:text-white">
                   {activeModal === 'subscriptions' && 'Recurring Subscriptions'}
-                  {activeModal === 'recap' && 'Spending Review Recap'}
                   {activeModal === 'account_form' && (editingAccount ? 'Edit account' : 'Add account')}
                   {activeModal === 'add_bill' && 'Add Upcoming Bill'}
                   {activeModal === 'bill_date' && 'Ubah tanggal tagihan'}
@@ -623,29 +552,6 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
                 </div>
               )}
 
-              {activeModal === 'recap' && (
-                <div className="mt-4 space-y-3 text-sm">
-                  {reviewed.length === 0 ? (
-                    <p className="text-zinc-500">Review a spend to see your recap here.</p>
-                  ) : (
-                    <dl className="divide-y divide-zinc-900/6 rounded-2xl bg-zinc-50 px-4 dark:divide-white/8 dark:bg-white/5">
-                      {([
-                        ['worth_it', 'Worth it'], ['okay', 'Okay'], ['regret', 'Regret'],
-                      ] as const).map(([reaction, label]) => {
-                        const matches = reviewed.filter((transaction) => transaction.reaction === reaction);
-                        return (
-                          <div key={reaction} className="flex justify-between gap-2 py-3">
-                            <dt>{label}</dt>
-                            <dd className="tabular-nums font-bold">
-                              {matches.length} · {formatIDR(matches.reduce((sum, transaction) => sum + transaction.amount, 0))}
-                            </dd>
-                          </div>
-                        );
-                      })}
-                    </dl>
-                  )}
-                </div>
-              )}
               {activeModal === 'add_bill' && (
                 <form onSubmit={handleAddBill} className="mt-4 space-y-3">
                   <div>
