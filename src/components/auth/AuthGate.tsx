@@ -10,7 +10,7 @@ import { PockoLogo } from '../shared/PockoLogo';
 const loginEmail = import.meta.env.VITE_POCKO_OWNER_EMAIL?.trim();
 const ownerUsername = 'rinta';
 const recoveryParam = 'pocko-reset';
-const inputClass = 'mt-1 w-full rounded-2xl border border-zinc-900/10 bg-zinc-50 px-4 py-3 text-sm outline-none focus:border-blue-500';
+const inputClass = 'field mt-1';
 
 function signInErrorMessage(error: unknown) {
   if (isAuthRetryableFetchError(error) || error instanceof TypeError) {
@@ -160,7 +160,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   return (
     <main className="grid min-h-dvh place-items-center p-4 text-zinc-900">
-      <section className="w-full max-w-sm rounded-[28px] pocko-card p-6">
+      <section className="w-full max-w-sm pocko-card p-6">
         <PockoLogo />
         {!supabase ? (
           <p className="mt-5 text-sm text-zinc-600">Connect Supabase to open Pocko.</p>
@@ -179,14 +179,14 @@ export function AuthGate({ children }: { children: ReactNode }) {
                   onChange={(event) => setConfirmPassword(event.target.value)} className={inputClass} />
               </label>
               <button type="submit" disabled={pending}
-                className="w-full cursor-pointer rounded-full bg-blue-600 py-3 text-sm font-bold text-white disabled:opacity-60">
+                className="btn btn-lg w-full">
                 {pending ? 'Saving…' : 'Save password'}
               </button>
             </form>
           ) : (
             <>
               <p role="alert" className="mt-5 text-sm text-zinc-600">This reset link has expired or is invalid.</p>
-              <button type="button" onClick={leaveRecovery} className="mt-4 cursor-pointer text-sm font-bold text-blue-700">
+              <button type="button" onClick={leaveRecovery} className="text-action mt-4">
                 Back to sign in
               </button>
             </>
@@ -196,13 +196,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
             <p role="alert" className="mt-5 text-sm text-zinc-600">
               Could not verify access. Check your connection and Supabase owner settings.
             </p>
-            <div className="mt-4 flex gap-4 text-sm font-bold text-blue-700">
+            <div className="mt-4 flex gap-3">
               <button type="button" onClick={() => {
                 setAccess(undefined);
                 setAccessAttempt((value) => value + 1);
-              }} className="cursor-pointer">Try again</button>
+              }} className="btn btn-sm">Try again</button>
               <button type="button" disabled={pending} onClick={() => void signOut()}
-                className="cursor-pointer disabled:opacity-60">Sign out</button>
+                className="btn-secondary btn-sm">Sign out</button>
             </div>
           </>
         ) : !loginEmail ? (
@@ -221,7 +221,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
                 onChange={(event) => setPassword(event.target.value)} className={inputClass} />
             </label>
             <button type="submit" disabled={pending}
-              className="w-full cursor-pointer rounded-full bg-blue-600 py-3 text-sm font-bold text-white disabled:opacity-60">
+              className="btn btn-lg w-full">
               {pending ? 'Signing in…' : 'Sign in'}
             </button>
           </form>

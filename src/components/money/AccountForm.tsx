@@ -9,7 +9,7 @@ interface AccountFormProps {
   onSaved: () => void;
 }
 
-const fieldClass = 'mt-1 w-full rounded-2xl border border-zinc-900/10 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-900 outline-none focus:border-blue-500 dark:border-white/10 dark:bg-white/5 dark:text-white';
+const fieldClass = 'field mt-1';
 
 export function AccountForm({ account, onSaved }: AccountFormProps) {
   const saveAccount = usePockoStore((s) => s.saveAccount);
@@ -34,7 +34,7 @@ export function AccountForm({ account, onSaved }: AccountFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="mt-4">
-      <fieldset disabled={saving} className="space-y-3 text-xs font-bold text-zinc-600 dark:text-zinc-300">
+      <fieldset disabled={saving} className="space-y-3 text-xs font-bold text-muted">
         <label className="block">
           Account name
           <input className={fieldClass} value={name} onChange={(event) => setName(event.target.value)} maxLength={60} required />
@@ -66,7 +66,7 @@ export function AccountForm({ account, onSaved }: AccountFormProps) {
         </label>
         {error && <p role="alert" className="text-rose-700 dark:text-rose-300">{error}</p>}
         <button type="submit"
-          className="w-full cursor-pointer rounded-full bg-blue-600 py-3 text-sm font-bold text-white disabled:opacity-60">
+          className="btn w-full">
           {saving ? 'Saving…' : account ? 'Save changes' : 'Add account'}
         </button>
       </fieldset>

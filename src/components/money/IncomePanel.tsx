@@ -7,8 +7,7 @@ import type { AccountItem, IncomeEntry } from '../../types/pocko';
 import { formatIDR } from '../../utils/currency';
 import { formatExpenseDate } from '../../utils/expenseDate';
 
-const field = 'mt-1 w-full min-w-0 rounded-xl border border-zinc-900/10 bg-white px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:bg-[#15222C] dark:text-white';
-const primary = 'cursor-pointer rounded-full bg-blue-600 px-3.5 py-2 text-xs font-bold text-white disabled:opacity-60';
+const field = 'field mt-1';
 
 function IncomeAccountPicker({ accounts, label, value, onChange }: {
   accounts: AccountItem[];
@@ -64,31 +63,31 @@ export function SalarySettings() {
   }
 
   return (
-    <form className="pocko-card mt-4 rounded-2xl p-4"
+    <form className="pocko-card mt-4 p-4"
       onSubmit={(event) => { event.preventDefault(); void save(true); }}>
       <fieldset disabled={saving} className="space-y-2.5 text-xs font-bold">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h4 className="flex items-center gap-1.5 text-sm font-extrabold">
-              <CalendarClock aria-hidden="true" className="h-4 w-4 text-blue-600 dark:text-blue-300" /> Automatic salary
+              <CalendarClock aria-hidden="true" className="h-4 w-4 tone-accent" /> Automatic salary
             </h4>
-            <p className="tabular-nums mt-1 font-medium text-zinc-600 dark:text-zinc-300">
+            <p className="tabular-nums mt-1 font-medium text-muted">
               {settings ? `${formatIDR(settings.monthlyAmount)} · ` : ''}On the 16th, Jakarta time
             </p>
           </div>
           {configured && (
-            <span className="rounded-full bg-emerald-100 px-2 py-1 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+            <span className="tint rounded-full px-2 py-1">
               Active
             </span>
           )}
         </div>
         {configured && settings?.firstPayday && (
-          <p className="tabular-nums font-medium text-zinc-600 dark:text-zinc-300">
+          <p className="tabular-nums font-medium text-muted">
             Starting {formatExpenseDate(settings.firstPayday)}
           </p>
         )}
         {accounts.length < 2 && (
-          <p className="font-medium text-zinc-600 dark:text-zinc-300">
+          <p className="font-medium text-muted">
             Add a primary account and a savings account to split your salary.
           </p>
         )}
@@ -102,12 +101,12 @@ export function SalarySettings() {
             <IncomeAccountPicker accounts={eligibleSavings} label={`Savings account${savingsAmount === undefined ? '' : ` · ${formatIDR(savingsAmount)}`}`}
               value={savingsAccountId === accountId ? '' : savingsAccountId} onChange={setSavingsChoice} />
             <div className="flex flex-wrap gap-2">
-              <button type="submit" className={primary} disabled={!validAccounts || unchanged}>
+              <button type="submit" className="btn" disabled={!validAccounts || unchanged}>
                 {configured ? 'Save accounts' : 'Enable automatic salary'}
               </button>
               {settings?.enabled && (
                 <button type="button" onClick={() => void save(false)}
-                  className="cursor-pointer rounded-full bg-white px-3.5 py-2 text-xs font-bold dark:bg-white/10">
+                  className="btn-secondary">
                   Disable
                 </button>
               )}
@@ -115,7 +114,7 @@ export function SalarySettings() {
           </>
         )}
         {error && <p role="alert" className="text-rose-700 dark:text-rose-300">{error}</p>}
-        {notice && <p role="status" className="text-emerald-700 dark:text-emerald-300">{notice}</p>}
+        {notice && <p role="status" className="tone-accent">{notice}</p>}
       </fieldset>
     </form>
   );
@@ -169,8 +168,8 @@ export function IncomePanel({ onAddAccount, correction, onClose }: {
     <>
       {accounts.length === 0 ? (
         <div className="mt-4 space-y-2">
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">Add an account to receive income.</p>
-          <button type="button" onClick={onAddAccount} className={primary}>Add account</button>
+          <p className="text-sm text-muted">Add an account to receive income.</p>
+          <button type="button" onClick={onAddAccount} className="btn">Add account</button>
         </div>
       ) : (
         <form onSubmit={submit} className="mt-4">
@@ -196,12 +195,12 @@ export function IncomePanel({ onAddAccount, correction, onClose }: {
             </div>
             </>}
             {error && <p role="alert" className="text-rose-700 dark:text-rose-300">{error}</p>}
-            {notice && <p role="status" className="text-emerald-700 dark:text-emerald-300">{notice}</p>}
-            <button type="submit" className={`${primary} flex w-full items-center justify-center gap-1.5`}>
+            {notice && <p role="status" className="tone-accent">{notice}</p>}
+            <button type="submit" className={correction?.deleting ? 'btn-danger w-full' : 'btn w-full'}>
               {correction ? correction.deleting ? 'Delete income' : 'Save changes'
                 : <><Plus aria-hidden="true" className="h-3.5 w-3.5" /> Record income</>}
             </button>
-            {correction && <button type="button" className="w-full cursor-pointer py-2" onClick={() => onClose?.()}>Cancel</button>}
+            {correction && <button type="button" className="btn-secondary w-full" onClick={() => onClose?.()}>Cancel</button>}
           </fieldset>
         </form>
       )}

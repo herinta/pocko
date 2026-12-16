@@ -1,19 +1,176 @@
-/* Neutral glass allows each screen's own landscape to show through. */
-.pocko-card, .splash-icon {
-  background: linear-gradient(135deg, rgb(255 255 255 / 77%), rgb(255 255 255 / 51%));
-  border: 1px solid rgb(255 255 255 / 76%);
-  box-shadow: inset 0 1px 1px #ffffffb8, 0 12px 32px -14px #192d2536;
+/* Shared surfaces and controls. The meadow and peach skies stay independent. */
+:root {
+  --glass: linear-gradient(135deg, rgb(255 255 255 / 77%), rgb(255 255 255 / 51%));
+  --rim: rgb(255 255 255 / 78%);
+  --elevation: inset 0 1px 1px #ffffffb8, 0 12px 32px -14px #192d2536;
+  --panel-inset: rgb(29 79 61 / 5%);
+  --line: rgb(20 66 52 / 14%);
+  --control: rgb(255 255 255 / 63%);
+  --foreground: #192623;
+  --muted: #485953;
+  --pine: #095748;
+  --meadow: #d7efe1;
+  --peach: #f9e7d3;
+  --chart-secondary: #70aa98;
+  --on-pine: #fff;
+  --mint: #d4efe3;
+  --on-mint: #084e40;
+  --danger: #b52a46;
+  --on-danger: #fff;
+  --radius: 24px;
+}
+.dark {
+  color-scheme: dark;
+  --glass: linear-gradient(135deg, rgb(36 55 67 / 76%), rgb(21 34 44 / 56%));
+  --rim: #ffffff24;
+  --elevation: inset 0 1px 0 #ffffff12, 0 16px 38px -18px #0009;
+  --panel-inset: #ffffff0c;
+  --line: #ffffff26;
+  --control: rgb(255 255 255 / 8%);
+  --foreground: #f6fbf9;
+  --muted: #b9cbc7;
+  --pine: #8ee1be;
+  --meadow: #122630;
+  --peach: #211e2b;
+  --chart-secondary: #548a7b;
+  --on-pine: #092f28;
+  --mint: #244d46;
+  --on-mint: #aff7d8;
+  --danger: #ffabb8;
+  --on-danger: #500f20;
+}
+body { margin: 0; }
+.scrim { background: rgb(9 35 28 / 35%); }
+.dark .scrim { background: rgb(0 7 13 / 58%); }
+.pocko-card.meadow-panel { background: linear-gradient(var(--meadow), transparent); }
+.pocko-card.peach-panel { background: linear-gradient(var(--peach), transparent); }
+.pocko-card, .glass, .splash-icon, .icon-btn, .segments, .btn-secondary {
+  background: var(--glass);
+  border: 1px solid var(--rim);
+  box-shadow: var(--elevation);
   -webkit-backdrop-filter: blur(12px) saturate(115%);
   backdrop-filter: blur(12px) saturate(115%);
 }
-.dark .pocko-card {
-  background: linear-gradient(135deg, rgb(36 55 67 / 76%), rgb(21 34 44 / 56%));
-  border-color: #ffffff24;
-  box-shadow: inset 0 1px 0 #ffffff12, 0 16px 38px -18px #0009;
-}
+.pocko-card { border-radius: var(--radius); }
 .pocko-card form, .pocko-card fieldset { min-width: 0; }
-html:not(.dark) .pocko-card .text-zinc-500 { color: #52525b; }
-body { margin: 0; }
+.text-muted { color: var(--muted); }
+.inset-panel {
+  background: var(--panel-inset);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.glass-overlay {
+  background-color: color-mix(in srgb, var(--bg-surface) 56%, transparent);
+}
+.tone-accent { color: var(--pine); }
+.tint, .icon-tile { background: var(--mint); color: var(--on-mint); }
+.icon-tile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 14px;
+}
+.solid-accent, .btn, .btn-secondary[aria-pressed="true"], .segments button[aria-pressed="true"] {
+  background: var(--pine);
+  color: var(--on-pine);
+}
+.btn-danger { background: var(--danger); color: var(--on-danger); }
+.btn, .btn-secondary, .btn-danger, .icon-btn, .segments button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-height: 2.5rem;
+  padding: .625rem 1rem;
+  border-radius: 999px;
+  font-size: .8125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+.btn, .btn-danger, .segments button[aria-pressed="true"] {
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 #ffffff30, 0 4px 10px -5px #0b483c66;
+}
+.btn-secondary, .icon-btn {
+  color: var(--pine);
+  border-color: var(--line);
+  box-shadow: inset 0 1px 0 var(--rim), 0 2px 5px #143a2c09;
+}
+.btn-sm, .segments button { min-height: 2.125rem; padding: .45rem .8rem; font-size: .75rem; }
+.btn-lg { min-height: 2.875rem; font-size: .875rem; }
+.btn-round, .icon-btn {
+  width: var(--diameter, 2.25rem);
+  height: var(--diameter, 2.25rem);
+  min-height: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+.btn-round { --diameter: 2.5rem; }
+.icon-btn svg { width: 1.0625rem; height: 1.0625rem; }
+.text-action { color: var(--pine); font-size: .75rem; font-weight: 700; }
+.segments {
+  display: flex;
+  padding: .25rem;
+  gap: .25rem;
+  border-radius: 999px;
+}
+.segments button { flex: 1 1 auto; color: var(--muted); }
+.nav-item { color: var(--muted); }
+.nav-item[aria-current="page"], .choice[aria-pressed="true"] {
+  color: var(--on-mint);
+  background: var(--mint);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.bottom-nav {
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--bg-surface) 32%, transparent);
+  box-shadow: var(--elevation), 0 6px 24px #092f281a;
+}
+.bottom-nav .btn-round { --diameter: 3rem; }
+.sidebar { border-width: 0 1px 0 0; }
+.btn-review { flex-direction: column; padding: .85rem .4rem; border-radius: 18px; }
+.btn-preset { min-width: 0; padding-inline: .25rem; }
+.field {
+  min-width: 0;
+  width: 100%;
+  padding: .625rem .8rem;
+  background: var(--control);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: .875rem;
+  font-weight: 500;
+  color: var(--foreground);
+  outline: none;
+}
+.field-compact { padding: .45rem .55rem; font-size: .75rem; }
+.field option, .field optgroup { color: var(--foreground); background: var(--bg-surface); }
+.field:focus-within, button:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}
+button {
+  cursor: pointer;
+  transition: background-color .16s, color .16s, box-shadow .16s, filter .16s, scale .16s;
+}
+button:disabled { cursor: default; }
+:is(.btn, .btn-secondary, .btn-danger, .icon-btn, .text-action, .segments button):disabled { opacity: .55; }
+button:enabled:active { scale: .98; }
+@media (hover: hover) {
+  button:enabled:hover { filter: brightness(.95); }
+  .nav-item:not([aria-current]):hover, .choice[aria-pressed="false"]:hover { background: var(--panel-inset); }
+  .text-action:enabled:hover { text-decoration: underline; }
+}
+@media (max-height: 700px) {
+  .challenge-card { padding-block: .875rem; }
+  .challenge-ring { width: 6.75rem; height: 6.75rem; }
+}
+@media (max-width: 360px) {
+  .home-screen header .icon-btn { --diameter: 2rem; }
+  .segments button { padding-inline: .5rem; }
+  .bottom-nav .btn-round { --diameter: 2.625rem; }
+}
+
 /* AuthGate renders nothing until it can safely show the next screen. */
 #splash { display: none; }
 #root:empty + #splash {

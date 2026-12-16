@@ -74,35 +74,34 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
           <SettingsButton />
         </header>
       )}
-      <div className="my-3 flex gap-1 rounded-full bg-zinc-200/60 p-1 dark:bg-white/10">
+      <div className="segments my-3">
           {(['coffee', 'lunch'] as const).map((item) => (
             <button key={item} type="button" aria-pressed={item === habit} onClick={() => { setHabit(item); setActionError(''); setCheckpoint(undefined); }}
-              className={`flex-1 cursor-pointer rounded-full px-3 py-2 text-xs font-bold ${item === habit
-                ? 'bg-amber-200 text-amber-950 dark:bg-amber-500/25 dark:text-amber-200' : 'bg-zinc-100 dark:bg-white/10'}`}>
+              className="w-1/2">
               {item === 'coffee' ? 'Saving Coffee' : 'Saving Lunch'}
             </button>
           ))}
       </div>
       {!challenge.title && (
-        <div className="pocko-card mt-4 rounded-[24px] p-4">
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">No challenge yet.</p>
-          <button type="button" onClick={openHabitModal} className="mt-2 cursor-pointer text-sm font-bold text-blue-600 dark:text-blue-300">Create challenge</button>
+        <div className="pocko-card mt-4 p-4">
+          <p className="text-sm text-muted">No challenge yet.</p>
+          <button type="button" onClick={openHabitModal} className="btn btn-sm mt-3">Create challenge</button>
         </div>
       )}
       {challenge.title && (
-        <div className={embedded ? 'w-full' : 'mt-4'}>
-          <div className="pocko-card flex flex-col items-center rounded-[30px] px-5 py-6 text-center">
+        <div className={embedded ? 'w-full' : 'mt-1'}>
+          <div className="pocko-card challenge-card flex flex-col items-center px-5 py-6 text-center">
             {embedded ? (
               <div className="mb-2 flex w-full items-center justify-between">
                 <button
                   type="button"
                   onClick={openHabitModal}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-extrabold text-zinc-900 hover:text-blue-600 dark:text-white dark:hover:text-blue-400"
+                  className="text-action inline-flex items-center gap-1.5"
                 >
                   <span>{challenge.title}</span>
                   <Pencil className="h-3 w-3 opacity-55" />
                 </button>
-                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                <span className="tint rounded-full px-2.5 py-0.5 text-[11px] font-bold">
                   Day {challenge.currentDay}/{challenge.totalDays}
                 </span>
               </div>
@@ -111,7 +110,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
                 <button
                   type="button"
                   onClick={openHabitModal}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-[11px] font-bold text-zinc-600 dark:bg-white/8 dark:text-zinc-300"
+                  className="btn-secondary btn-sm"
                 >
                   <Pencil className="h-3 w-3" />
                   Customize
@@ -120,7 +119,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
             )}
 
             {/* Circular Progress Ring */}
-            <div className="relative flex h-36 w-36 items-center justify-center">
+            <div className="challenge-ring relative flex h-36 w-36 items-center justify-center">
               <svg className="h-full w-full -rotate-90" viewBox="0 0 132 132">
                 <circle
                   cx="66"
@@ -135,7 +134,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
                   cx="66"
                   cy="66"
                   r={ringRadius}
-                  stroke="#F59E0B"
+                  stroke="var(--pine)"
                   strokeWidth="8"
                   strokeLinecap="round"
                   fill="none"
@@ -170,7 +169,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
                     strokeLinecap="round"
                   />
                 </svg>}
-                <span className="tabular-nums mt-0.5 text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
+                <span className="tabular-nums mt-0.5 text-[11px] font-bold text-muted">
                   Day {challenge.currentDay} | {challenge.totalDays}
                 </span>
               </div>
@@ -178,10 +177,10 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
 
             {/* Kept so far */}
             <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="tabular-nums text-xl font-extrabold text-[#15803D] dark:text-emerald-400">
+              <span className="tabular-nums text-xl font-extrabold tone-accent">
                 {formatIDR(challenge.keptSoFar)}
               </span>
-              <span className="text-sm font-semibold text-zinc-600 dark:text-zinc-300">
+              <span className="text-sm font-semibold text-muted">
                 kept so far
               </span>
             </div>
@@ -192,20 +191,20 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
                 <button key={index} type="button" aria-label={`Day ${index + 1}, ${d.status}`}
                   aria-expanded={checkpoint === index} disabled={saving || d.status === 'upcoming'}
                   onClick={() => { setCheckpoint(checkpoint === index ? undefined : index); setActionError(''); }}
-                  className="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl aria-expanded:ring-2 aria-expanded:ring-blue-500 disabled:cursor-default">
+                  className="flex flex-col items-center gap-1.5 rounded-xl aria-expanded:ring-2 aria-expanded:ring-[var(--pine)]">
                   <div
-                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition ${
+                    className={`grid aspect-square w-full max-w-8 place-items-center rounded-full text-xs font-bold transition ${
                       d.status === 'done'
-                        ? 'bg-amber-400 text-white shadow-xs'
+                        ? 'solid-accent'
                         : d.status === 'missed'
                           ? 'bg-rose-100 text-rose-500 dark:bg-rose-500/20 dark:text-rose-300'
-                          : 'border border-dashed border-zinc-300 bg-zinc-50 text-zinc-400 dark:border-white/15 dark:bg-white/5'
+                          : 'border border-dashed border-[var(--line)] bg-[var(--panel-inset)] text-muted'
                     }`}
                   >
                     {d.status === 'done' && <Check className="h-4 w-4 stroke-[2.8]" />}
                     {d.status === 'missed' && <X className="h-3.5 w-3.5 stroke-[2.6]" />}
                   </div>
-                  <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
+                  <span className="text-[10px] font-semibold text-muted">
                     {d.dayLabel}
                   </span>
                 </button>
@@ -217,7 +216,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
                 {(['done', 'missed', 'upcoming'] as const).map((status) => {
                   if (status === 'upcoming' && checkpoint !== challenge.currentDay - 1) return null;
                   return <button key={status} type="button" disabled={saving || challenge.days[checkpoint].status === status}
-                    className="cursor-pointer rounded-full bg-blue-600 px-3 py-2 text-white disabled:opacity-40"
+                    className="btn-secondary btn-sm" aria-pressed={challenge.days[checkpoint].status === status}
                     onClick={async () => {
                       setActionError('');
                       try {
@@ -235,7 +234,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
           </div>
 
           {challenge.days.some((day) => day.status !== 'upcoming') && (
-            <p className="mt-3 text-center text-xs text-zinc-500 dark:text-zinc-300">Tap a recorded day to change it.</p>
+            <p className="mt-3 text-center text-xs text-muted">Tap a recorded day to change it.</p>
           )}
 
           {/* Challenge Action Buttons */}
@@ -246,7 +245,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
                   type="button"
                   disabled={saving}
                   onClick={() => void logHabit(true)}
-                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-zinc-900 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-zinc-800 active:scale-[0.985] dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                  className="btn btn-lg w-full"
                 >
                   {habit === 'lunch' ? <Utensils className="h-4 w-4" /> : <Coffee className="h-4 w-4" />}
                   <span>{habit === 'lunch' ? 'I packed my lunch today' : 'I made my own coffee'}</span>
@@ -255,14 +254,14 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
                   type="button"
                   disabled={saving}
                   onClick={() => void logHabit(false)}
-                  className="w-full cursor-pointer rounded-full py-2.5 text-xs font-bold text-zinc-500 transition hover:bg-zinc-200/60 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-white/8"
+                  className="btn-secondary w-full"
                 >
                   Skip today
                 </button>
               </>
             ) : (
-              <div className="flex items-center justify-between rounded-2xl bg-emerald-50 px-4 py-3 dark:bg-emerald-500/15">
-                <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+              <div className="pocko-card flex items-center justify-between px-4 py-3">
+                <span className="tone-accent text-xs font-bold">
                   {cycleComplete ? 'Cycle complete.' : 'Logged for today.'}
                 </span>
                 <button
@@ -273,7 +272,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
                       void resetCoffeeChallenge(habit).catch(() => setActionError('Could not reset this challenge.'));
                     }
                   }}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-zinc-700 shadow-xs dark:bg-white/10 dark:text-zinc-200"
+                  className="btn-secondary btn-sm"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Reset week
@@ -292,7 +291,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-xs sm:items-center"
+            className="fixed inset-0 z-50 flex items-end justify-center scrim p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-xs sm:items-center"
             onClick={() => setHabitModalOpen(false)}
           >
             <motion.form
@@ -304,7 +303,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
                 e.preventDefault();
                 void saveHabit();
               }}
-              role="dialog" aria-modal="true" aria-label="Challenge settings" className="pocko-card max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-[28px] p-5"
+              role="dialog" aria-modal="true" aria-label="Challenge settings" className="pocko-card glass-overlay max-h-[85dvh] w-full max-w-sm overflow-y-auto p-5"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
@@ -313,7 +312,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
                 <button
                   type="button"
                   onClick={() => setHabitModalOpen(false)}
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-300"
+                  className="icon-btn"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -332,7 +331,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
                       setHabitTitleInput(preset.title);
                       setHabitSavingInput(String(preset.saving));
                     }}
-                    className="cursor-pointer rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-300"
+                    className="btn-secondary btn-sm"
                   >
                     {preset.title}
                   </button>
@@ -341,16 +340,16 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
 
               <div className="mt-4 space-y-3">
                 <div>
-                  <label className="text-[11px] font-bold text-zinc-500">Challenge name</label>
+                  <label className="text-[11px] font-bold text-muted">Challenge name</label>
                   <input
                     type="text"
                     value={habitTitleInput}
                     onChange={(e) => setHabitTitleInput(e.target.value)}
-                    className="mt-1 w-full rounded-2xl bg-zinc-50 px-3.5 py-2 text-sm font-bold text-zinc-900 outline-none dark:bg-white/5 dark:text-white"
+                    className="field mt-1"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-zinc-500">
+                  <label className="text-[11px] font-bold text-muted">
                     Daily savings (Rp)
                   </label>
                   <AmountInput
@@ -358,7 +357,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
                     step="5000"
                     value={habitSavingInput}
                     onValueChange={setHabitSavingInput}
-                    className="tabular-nums mt-1 w-full rounded-2xl bg-zinc-50 px-3.5 py-2 text-sm font-bold text-zinc-900 outline-none dark:bg-white/5 dark:text-white"
+                    className="field mt-1"
                   />
                 </div>
               </div>
@@ -368,7 +367,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 cursor-pointer rounded-full bg-zinc-900 py-3 text-xs font-bold text-white dark:bg-white dark:text-zinc-900"
+                  className="btn flex-1"
                 >
                   Save habit
                 </button>
@@ -376,7 +375,7 @@ export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
                   type="button"
                   disabled={saving}
                   onClick={() => void saveHabit(true)}
-                  className="cursor-pointer rounded-full bg-amber-500 px-4 py-3 text-xs font-bold text-white"
+                  className="btn-secondary"
                 >
                   New week
                 </button>

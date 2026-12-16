@@ -29,7 +29,7 @@ function AccountList({ preview = false, query = '' }: { preview?: boolean; query
 
   if (editing) return (
     <>
-      <button type="button" className="cursor-pointer text-xs font-bold text-blue-600" onClick={() => setEditing(undefined)}>Cancel</button>
+      <button type="button" className="text-action" onClick={() => setEditing(undefined)}>Cancel</button>
       <AccountForm account={editing === 'new' ? undefined : editing} onSaved={() => setEditing(undefined)} />
     </>
   );
@@ -38,21 +38,21 @@ function AccountList({ preview = false, query = '' }: { preview?: boolean; query
     <>
       {!preview && <div className="mb-3 flex gap-2 text-xs font-bold">
         <button type="button" onClick={() => setMoneySubView('transfer')}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-zinc-100 px-4 py-2 dark:bg-white/10">
+          className="btn-secondary btn-sm">
           <ArrowRightLeft aria-hidden className="h-4 w-4" /> Transfer
         </button>
         <button type="button" onClick={() => setEditing('new')}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-blue-600 px-4 py-2 text-white">
+          className="btn btn-sm">
           <Plus aria-hidden className="h-4 w-4" /> Add account
         </button>
       </div>}
       <div className="divide-y divide-zinc-900/6 dark:divide-white/8">
-        {visible.length === 0 && <p className="py-2 text-xs text-zinc-500">{query ? 'No matching accounts.' : 'No accounts yet.'}</p>}
+        {visible.length === 0 && <p className="py-2 text-xs text-muted">{query ? 'No matching accounts.' : 'No accounts yet.'}</p>}
         {visible.map((acc) => (
           <SwipeRow key={acc.id} label={acc.name} onEdit={() => setEditing(acc)}>
             <div className="flex items-center justify-between gap-2 py-2.5">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#13293D] text-sm font-extrabold text-white shadow-xs">
+                <div className="solid-accent grid h-10 w-10 shrink-0 place-items-center rounded-xl text-sm font-extrabold">
                   {acc.accountType === 'e_wallet' ? <Wallet aria-hidden="true" className="h-4 w-4" /> : acc.institution.charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0 wrap-anywhere">
@@ -60,18 +60,18 @@ function AccountList({ preview = false, query = '' }: { preview?: boolean; query
                     {acc.name}
                     {acc.id === salaryAccounts.accountId && (
                       <span role="img" aria-label="Salary account" title="Salary account"
-                        className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200">
+                        className="tint grid h-5 w-5 shrink-0 place-items-center rounded-full">
                         <Banknote aria-hidden="true" className="h-3 w-3" />
                       </span>
                     )}
                     {acc.id === salaryAccounts.savingsAccountId && (
                       <span role="img" aria-label="Savings account" title="Savings account"
-                        className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
+                        className="tint grid h-5 w-5 shrink-0 place-items-center rounded-full">
                         <PiggyBank aria-hidden="true" className="h-3 w-3" />
                       </span>
                     )}
                   </div>
-                  <div className="tabular-nums text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  <div className="tabular-nums text-[11px] font-medium text-muted">
                     {acc.institution}{acc.last4 && ` •• ${acc.last4}`}
                   </div>
                 </div>
@@ -98,10 +98,10 @@ export function MoneyPage({ view }: { view: keyof typeof titles }) {
     <main className="mx-auto w-full max-w-xl px-4 pt-5 pb-36">
       <header className="mb-5 flex items-center gap-3">
         <button type="button" onClick={() => go(view === 'transfer' ? 'accounts' : 'overview')} aria-label="Back"
-          className="pocko-card grid h-9 w-9 cursor-pointer place-items-center rounded-full"><ChevronLeft className="h-5 w-5" /></button>
+          className="icon-btn"><ChevronLeft className="h-5 w-5" /></button>
         <h1 className="text-xl font-extrabold">{titles[view]}</h1>
       </header>
-      <section className="pocko-card rounded-[24px] p-4 sm:p-5">
+      <section className="pocko-card p-4 sm:p-5">
         {view === 'accounts' && <AccountList />}
         {view === 'history' && <TransactionHistory />}
         {view === 'income' && <IncomePanel onAddAccount={() => go('accounts')} />}
@@ -128,24 +128,22 @@ export function MoneyView({ embedded = false }: { embedded?: boolean }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const greenIcon = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300';
-  const blueIcon = 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300';
   const shortcuts = [
     {
       title: 'Subscriptions', description: `${activeSubs.length} active`, Icon: Repeat,
-      iconClass: greenIcon, onClick: () => setMoneySubView('subscriptions'),
+      onClick: () => setMoneySubView('subscriptions'),
     },
     {
       title: 'Monthly budget', description: budgets.length ? `${budgets.length} categories this cycle` : 'Set category limits',
-      Icon: Wallet, iconClass: greenIcon, onClick: () => setMoneySubView('budget'),
+      Icon: Wallet, onClick: () => setMoneySubView('budget'),
     },
     {
       title: 'Transaction history', description: `${transactionCount} ${transactionCount === 1 ? 'transaction' : 'transactions'}`, Icon: List,
-      iconClass: blueIcon, onClick: () => setMoneySubView('history'),
+      onClick: () => setMoneySubView('history'),
     },
     {
       title: 'Income', description: 'Record money received',
-      Icon: ArrowDownLeft, iconClass: greenIcon, onClick: () => setMoneySubView('income'),
+      Icon: ArrowDownLeft, onClick: () => setMoneySubView('income'),
     },
   ];
   return (
@@ -161,7 +159,7 @@ export function MoneyView({ embedded = false }: { embedded?: boolean }) {
               type="button"
               aria-label="Search accounts"
               onClick={() => setSearchOpen((v) => !v)}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/80 text-zinc-800 shadow-xs backdrop-blur-md transition hover:bg-white dark:bg-white/10 dark:text-zinc-100"
+              className="icon-btn"
             >
               <Search className="h-4 w-4" />
             </button>
@@ -169,7 +167,7 @@ export function MoneyView({ embedded = false }: { embedded?: boolean }) {
               type="button"
               aria-label="Open spending breakdown"
               onClick={() => setMoneySubView('breakdown')}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/80 text-zinc-800 shadow-xs backdrop-blur-md transition hover:bg-white dark:bg-white/10 dark:text-zinc-100"
+              className="icon-btn"
             >
               <PieChartIcon className="h-4 w-4" />
             </button>
@@ -192,7 +190,7 @@ export function MoneyView({ embedded = false }: { embedded?: boolean }) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search accounts…"
-              className="w-full rounded-2xl border border-zinc-900/10 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none focus:border-blue-500 dark:border-white/10 dark:bg-[#15222C] dark:text-white"
+              className="field"
             />
           </motion.div>
         )}
@@ -200,7 +198,7 @@ export function MoneyView({ embedded = false }: { embedded?: boolean }) {
 
       {/* Hero Total Balance */}
       <div className={`relative z-10 flex flex-col items-center text-center ${embedded ? 'pt-1' : 'mt-4'}`}>
-        <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+        <span className="text-xs font-semibold text-muted">
           Across {accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}
         </span>
         <div className="tabular-nums mt-0.5 text-[34px] font-extrabold leading-none tracking-tight text-zinc-900 sm:text-[38px] dark:text-white">
@@ -209,10 +207,10 @@ export function MoneyView({ embedded = false }: { embedded?: boolean }) {
       </div>
 
       {/* Accounts + Safe to Spend Card */}
-      <div className="pocko-card relative z-10 mt-5 rounded-[28px] p-4">
+      <div className="pocko-card relative z-10 mt-5 p-4">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-extrabold">Accounts</h2>
-          <button type="button" onClick={() => setMoneySubView('accounts')} className="cursor-pointer text-xs font-bold text-blue-600 dark:text-blue-300">
+          <button type="button" onClick={() => setMoneySubView('accounts')} className="text-action">
             View all accounts
           </button>
         </div>
@@ -220,26 +218,26 @@ export function MoneyView({ embedded = false }: { embedded?: boolean }) {
       </div>
 
       <button type="button" onClick={() => setMoneySubView('bills')}
-        className="pocko-card relative z-10 mt-3.5 flex w-full cursor-pointer items-center gap-3 rounded-[22px] p-4 text-left">
-        <span className="grid h-10 w-10 place-items-center rounded-2xl bg-amber-100 text-amber-800">
+        className="pocko-card relative z-10 mt-3.5 flex w-full cursor-pointer items-center gap-3 p-4 text-left">
+        <span className="icon-tile h-10 w-10">
           <CalendarClock aria-hidden className="h-5 w-5" />
         </span>
         <span className="flex-1">
-          <span className="block text-xs font-semibold text-zinc-500 dark:text-zinc-300">Upcoming Bills · {monthLabel}</span>
+          <span className="block text-xs font-semibold text-muted">Upcoming Bills · {monthLabel}</span>
           <span className="tabular-nums text-lg font-extrabold">{formatIDR(monthTotal)}</span>
         </span>
         <ChevronRight aria-hidden className="h-4 w-4 text-zinc-400" />
       </button>
 
       <section aria-label="Money menu" className="relative z-10 mt-3.5 grid grid-cols-2 gap-2.5">
-        {shortcuts.map(({ title, description, Icon, iconClass, onClick }) => (
+        {shortcuts.map(({ title, description, Icon, onClick }) => (
           <button key={title} type="button" onClick={onClick}
-            className="pocko-card flex min-w-0 cursor-pointer flex-col items-start rounded-2xl p-3 text-left transition hover:-translate-y-0.5 active:scale-[0.98]">
-            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${iconClass}`}>
-              <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+            className="pocko-card flex min-w-0 flex-col items-start p-4 text-left">
+            <span className="icon-tile h-9 w-9">
+              <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
             </span>
-            <span className="mt-2.5 text-xs font-bold text-zinc-900 dark:text-white">{title}</span>
-            <span className="tabular-nums text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">{description}</span>
+            <span className="mt-2.5 text-[13px] font-bold">{title}</span>
+            <span className="text-muted tabular-nums mt-0.5 text-[11px] font-medium">{description}</span>
           </button>
         ))}
       </section>

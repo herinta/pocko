@@ -6,7 +6,7 @@ import { defaultSpendAccountId, usePockoStore } from '../../store/usePockoStore'
 import type { AccountTransfer } from '../../types/pocko';
 import { formatIDR } from '../../utils/currency';
 
-const fieldClass = 'mt-1 w-full rounded-xl border border-zinc-900/10 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-blue-500 dark:border-white/10 dark:bg-white/5 dark:text-white';
+const fieldClass = 'field mt-1';
 
 interface TransferPanelProps {
   onAddAccount: () => void;
@@ -62,20 +62,20 @@ export function AccountTransferPanel({ onAddAccount, correction, onClose }: Tran
 
   return (
     <>
-      {success && <p role="status" className="mt-3 text-xs font-bold text-emerald-700 dark:text-emerald-300">{success}</p>}
+      {success && <p role="status" className="mt-3 text-xs font-bold tone-accent">{success}</p>}
       {correction?.deleting ? (
         <form onSubmit={handleSubmit} className="mt-4">
           <fieldset disabled={saving} className="space-y-3 text-sm">
             <h4 className="font-extrabold">Delete transfer?</h4>
-            <p className="tabular-nums text-zinc-600 dark:text-zinc-300">
+            <p className="tabular-nums text-muted">
               {formatIDR(correction.entry.amount)} will be returned to the source account.
             </p>
             {error && <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">{error}</p>}
             <div className="flex gap-2">
-              <button type="button" onClick={() => onClose?.()} className="flex-1 cursor-pointer rounded-full bg-zinc-100 py-2.5 text-xs font-bold dark:bg-white/8">
+              <button type="button" onClick={() => onClose?.()} className="btn-secondary flex-1">
                 Cancel
               </button>
-              <button type="submit" className="flex-1 cursor-pointer rounded-full bg-rose-700 py-2.5 text-xs font-bold text-white disabled:opacity-60">
+              <button type="submit" className="btn-danger flex-1">
                 {saving ? 'Saving…' : 'Delete transfer'}
               </button>
             </div>
@@ -83,15 +83,15 @@ export function AccountTransferPanel({ onAddAccount, correction, onClose }: Tran
         </form>
       ) : accounts.length < 2 ? (
         <div className="mt-4 space-y-3 text-sm">
-          <p className="text-zinc-600 dark:text-zinc-300">Add a destination account, such as a GoPay wallet.</p>
+          <p className="text-muted">Add a destination account, such as a GoPay wallet.</p>
           <button type="button" onClick={onAddAccount}
-            className="cursor-pointer rounded-full bg-blue-600 px-4 py-2 text-xs font-bold text-white">
+            className="btn btn-sm">
             Add account
           </button>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="mt-4">
-          <fieldset disabled={saving} className="space-y-3 text-xs font-bold text-zinc-600 dark:text-zinc-300">
+          <fieldset disabled={saving} className="space-y-3 text-xs font-bold text-muted">
             {correction && <h4 className="text-sm font-extrabold">Edit transfer</h4>}
             <label className="block">
               From account
@@ -129,13 +129,13 @@ export function AccountTransferPanel({ onAddAccount, correction, onClose }: Tran
                 placeholder="e.g. Food delivery top-up" className={fieldClass} />
             </label>
             {error && <p role="alert" className="text-rose-700 dark:text-rose-300">{error}</p>}
-            <button type="submit" className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-blue-600 py-3 text-sm font-bold text-white disabled:opacity-60">
+            <button type="submit" className="btn w-full">
               <ArrowRightLeft aria-hidden="true" className="h-4 w-4" />
               {saving ? 'Saving…' : correction ? 'Save changes' : 'Record transfer'}
             </button>
             {correction && (
               <button type="button" onClick={() => onClose?.()}
-                className="w-full cursor-pointer rounded-full bg-zinc-100 py-2.5 text-xs font-bold dark:bg-white/8">Cancel</button>
+                className="btn-secondary w-full">Cancel</button>
             )}
           </fieldset>
         </form>

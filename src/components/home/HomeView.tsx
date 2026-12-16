@@ -50,7 +50,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ embedded = false }) => {
               type="button"
               aria-label="Open AI financial assistant"
               onClick={() => setAiOpen(true)}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/80 text-zinc-800 shadow-sm backdrop-blur-md transition hover:bg-white active:scale-95 dark:bg-white/10 dark:text-zinc-100 dark:hover:bg-white/15"
+              className="icon-btn"
             >
               <MessageCircle className="h-4 w-4" />
             </button>
@@ -58,7 +58,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ embedded = false }) => {
               type="button"
               aria-label="Toggle dark mode"
               onClick={toggleDarkMode}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/80 text-zinc-800 shadow-sm backdrop-blur-md transition hover:bg-white active:scale-95 dark:bg-white/10 dark:text-amber-300 dark:hover:bg-white/15"
+              className="icon-btn"
             >
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -70,7 +70,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ embedded = false }) => {
       {/* Hero Spent Today */}
       <div className={`relative z-10 flex flex-col items-center text-center ${embedded ? 'pt-1' : 'mt-6'}`}>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+          <span className="text-xs font-semibold text-muted">
             {range ? `Spending · ${dateLabel}` : `Spending ${snapshot.label.toLowerCase()}`}
           </span>
         </div>
@@ -87,11 +87,11 @@ export const HomeView: React.FC<HomeViewProps> = ({ embedded = false }) => {
       </div>
 
       {/* Main Daily Card */}
-      <div className="home-metrics pocko-card relative z-10 mt-5 rounded-[28px] p-4 sm:p-5">
+      <div className="home-metrics pocko-card relative z-10 mt-5 p-4 sm:p-5">
         {/* 3-Column Metrics */}
         <div className="grid grid-cols-2 divide-x divide-zinc-900/6 dark:divide-white/8">
           <div className="flex flex-col items-center px-2 text-center">
-            <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+            <span className="text-[11px] font-medium text-muted">
               Expenses
             </span>
             <span className="tabular-nums mt-0.5 text-lg font-extrabold text-zinc-900 dark:text-white">
@@ -100,7 +100,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ embedded = false }) => {
           </div>
 
           <div className="flex flex-col items-center px-2 text-center">
-            <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+            <span className="text-[11px] font-medium text-muted">
               To review
             </span>
             <span className="tabular-nums mt-0.5 text-lg font-extrabold text-zinc-900 dark:text-white">
@@ -114,11 +114,11 @@ export const HomeView: React.FC<HomeViewProps> = ({ embedded = false }) => {
         )}
       </div>
 
-      <section aria-label="Expense history" className="pocko-card relative z-10 mt-4 flex min-h-0 flex-1 flex-col rounded-[28px] p-4 sm:p-5 lg:flex-auto">
+      <section aria-label="Expense history" className="pocko-card relative z-10 mt-4 flex min-h-0 flex-1 flex-col p-4 sm:p-5 lg:flex-auto">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-zinc-900 dark:text-white">Expense history</h2>
           {embedded && <button type="button" onClick={() => setQuickAddSpendOpen(true)}
-            className="flex cursor-pointer items-center gap-1 rounded-full bg-blue-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-blue-700">
+            className="btn btn-sm">
             <Plus aria-hidden="true" className="h-3.5 w-3.5 stroke-[2.5]" />
             Add expense
           </button>}

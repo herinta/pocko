@@ -84,7 +84,7 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xs sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center scrim p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xs sm:items-center"
       onClick={close}
     >
       <motion.form
@@ -94,7 +94,7 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
         onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
         role="dialog" aria-modal="true" aria-label="Add expense"
-        className="pocko-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[28px] p-5"
+        className="pocko-card glass-overlay max-h-[90dvh] w-full max-w-md overflow-y-auto p-5"
       >
         <div className="flex items-center justify-between">
           <div>
@@ -107,7 +107,7 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
             aria-label="Close"
             disabled={saving}
             onClick={close}
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-300"
+            className="icon-btn"
           >
             <X className="h-4 w-4" />
           </button>
@@ -115,7 +115,7 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
 
         {/* Amount Presets & Input */}
         <div className="mt-4">
-          <label className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
+          <label className="text-[11px] font-bold text-muted">
             Amount (Rp)
           </label>
           <div className="mt-1.5 grid grid-cols-4 gap-2">
@@ -129,18 +129,14 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
                     setCustomAmount('');
                     setAmount(preset);
                   }}
-                  className={`tabular-nums cursor-pointer rounded-2xl py-2 text-xs font-extrabold transition ${
-                    active
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200 dark:bg-white/8 dark:text-zinc-200'
-                  }`}
+                  aria-pressed={active} className="btn-secondary btn-sm btn-preset tabular-nums"
                 >
                   {formatIDRCompact(preset)}
                 </button>
               );
             })}
           </div>
-          <div className="mt-2 flex items-center rounded-2xl border border-zinc-900/10 bg-zinc-50 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/5">
+          <div className="field mt-2 flex items-center gap-1">
             <span className="mr-1.5 text-sm font-bold text-zinc-400">Rp</span>
             <AmountInput
               min="1"
@@ -148,14 +144,14 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
               placeholder="65.000"
               value={customAmount}
               onValueChange={setCustomAmount}
-              className="tabular-nums w-full bg-transparent text-sm font-bold text-zinc-900 outline-none dark:text-white"
+              className="tabular-nums min-w-0 flex-1 bg-transparent outline-none"
             />
           </div>
         </div>
 
         {/* Merchant */}
         <div className="mt-3.5">
-          <label className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
+          <label className="text-[11px] font-bold text-muted">
             Merchant or description
           </label>
           <input
@@ -163,14 +159,14 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
             value={merchant}
             onChange={(e) => setMerchant(e.target.value)}
             placeholder="e.g. Kopi Kenangan, Noodle Bar Kō..."
-            className="mt-1 w-full rounded-2xl border border-zinc-900/10 bg-zinc-50 px-3.5 py-2.5 text-sm font-medium text-zinc-900 outline-none focus:border-blue-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
+            className="field mt-1"
           />
         </div>
 
-        <label className="mt-3.5 block text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
+        <label className="mt-3.5 block text-[11px] font-bold text-muted">
           Category
           <select value={effectiveCategory} required onChange={(event) => setCategory(event.target.value)}
-            className="mt-1 w-full rounded-2xl border border-zinc-900/10 bg-zinc-50 px-3 py-2 text-xs font-bold text-zinc-900 dark:border-white/10 dark:bg-white/5 dark:text-white">
+            className="field mt-1">
             <option value="" className="text-zinc-900">Choose category</option>
             {budgets.length > 0 && (
               <optgroup label="Budget categories" className="text-zinc-900">
@@ -191,26 +187,26 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
         {/* Day & Time Slot */}
         <div className="mt-3.5 grid grid-cols-2 gap-2.5">
           <div>
-            <label className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
+            <label className="text-[11px] font-bold text-muted">
               Day
             </label>
             <select
               value={dayId}
               onChange={(e) => setDayId(e.target.value as DayPresetId)}
-              className="mt-1 w-full rounded-2xl border border-zinc-900/10 bg-zinc-50 px-3 py-2 text-xs font-bold text-zinc-900 outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
+              className="field mt-1"
             >
               <option value="today" className="text-zinc-900">Today</option>
               <option value="yesterday" className="text-zinc-900">Yesterday</option>
             </select>
           </div>
           <div>
-            <label className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
+            <label className="text-[11px] font-bold text-muted">
               Time
             </label>
             <select
               value={timeSlot}
               onChange={(e) => setTimeSlot(e.target.value as SpendTimeSlot)}
-              className="mt-1 w-full rounded-2xl border border-zinc-900/10 bg-zinc-50 px-3 py-2 text-xs font-bold text-zinc-900 outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
+              className="field mt-1"
             >
               {TIME_SLOTS.map((slot) => (
                 <option key={slot.id} value={slot.id} className="text-zinc-900">
@@ -221,10 +217,10 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
           </div>
         </div>
 
-        <label className="mt-3.5 block text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
+        <label className="mt-3.5 block text-[11px] font-bold text-muted">
           Payment account
           <select value={accountId} onChange={(e) => setAccountChoice(e.target.value)}
-            className="mt-1 w-full rounded-2xl border border-zinc-900/10 bg-zinc-50 px-3 py-2 text-xs font-bold text-zinc-900 outline-none dark:border-white/10 dark:bg-white/5 dark:text-white">
+            className="field mt-1">
             <option value="" className="text-zinc-900">No account</option>
             {accounts.map((account) => (
               <option key={account.id} value={account.id} className="text-zinc-900">
@@ -236,7 +232,7 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
 
         {/* Note */}
         <div className="mt-3.5">
-          <label className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
+          <label className="text-[11px] font-bold text-muted">
             Note (optional)
           </label>
           <input
@@ -244,7 +240,7 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Why did you buy this?"
-            className="mt-1 w-full rounded-2xl border border-zinc-900/10 bg-zinc-50 px-3.5 py-2 text-xs font-medium text-zinc-900 outline-none focus:border-blue-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
+            className="field mt-1"
           />
         </div>
 
@@ -252,7 +248,7 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
         <button
           type="submit"
           disabled={!isValid || saving}
-          className="mt-5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#2563EB] to-[#3B82F6] py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition hover:brightness-105 disabled:opacity-50"
+          className="btn btn-lg mt-5 w-full"
         >
           <Plus className="h-4 w-4" />
           <span className="tabular-nums">

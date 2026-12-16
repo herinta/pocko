@@ -37,13 +37,13 @@ export const DesktopSidebar: React.FC = () => {
   const hydrateFromSupabase = usePockoStore((s) => s.hydrateFromSupabase);
 
   return (
-    <aside className="sticky top-0 flex h-dvh w-[256px] overflow-y-auto shrink-0 flex-col justify-between border-r border-zinc-900/6 bg-white/75 px-4 py-6 backdrop-blur-xl dark:border-white/8 dark:bg-[#101D27]/85">
+    <aside className="glass sidebar sticky top-0 flex h-dvh w-[256px] shrink-0 flex-col justify-between overflow-y-auto px-4 py-6">
       <div>
         {/* Brand */}
         <div className="flex items-center justify-between px-2">
           <div>
             <PockoLogo className="text-[26px]" />
-            <p className="mt-0.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+            <p className="mt-0.5 text-[11px] font-medium text-muted">
               See what’s left, not what’s gone
             </p>
           </div>
@@ -58,11 +58,8 @@ export const DesktopSidebar: React.FC = () => {
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id)}
-                className={`flex w-full cursor-pointer items-center justify-between rounded-2xl px-3.5 py-3 text-left transition ${
-                  isActive
-                    ? 'bg-[#E2F5EA] text-[#15803D] shadow-xs dark:bg-emerald-500/18 dark:text-emerald-300'
-                    : 'text-zinc-600 hover:bg-zinc-900/4 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/6 dark:hover:text-white'
-                }`}
+                aria-current={isActive ? 'page' : undefined}
+                className="nav-item flex w-full items-center justify-between rounded-2xl px-3.5 py-3 text-left"
               >
                 <div className="flex items-center gap-3">
                   <Icon className="h-[18px] w-[18px] stroke-[2.2]" />
@@ -73,7 +70,7 @@ export const DesktopSidebar: React.FC = () => {
                 </div>
 
                 {id === 'review' && reviewCount > 0 && (
-                  <span className="tabular-nums flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[10px] font-bold text-white">
+                  <span className="solid-accent tabular-nums flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold">
                     {reviewCount}
                   </span>
                 )}
@@ -91,7 +88,7 @@ export const DesktopSidebar: React.FC = () => {
             type="button"
             disabled={supabaseStatus === 'connecting'}
             onClick={() => void hydrateFromSupabase()}
-            className="flex w-full cursor-pointer items-center gap-1.5 rounded-xl border border-zinc-900/6 bg-zinc-50/90 px-3 py-2 text-[11px] font-semibold text-zinc-600 transition hover:bg-zinc-100 disabled:opacity-60 dark:border-white/8 dark:bg-white/5 dark:text-zinc-300"
+            className="btn-secondary btn-sm w-full"
           >
             <Database aria-hidden="true" className="h-3.5 w-3.5" />
             {supabaseStatus === 'connecting' ? 'Connecting…' : 'Retry connection'}
@@ -101,7 +98,7 @@ export const DesktopSidebar: React.FC = () => {
         <button
           type="button"
           onClick={() => setAiOpen(true)}
-          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563EB] to-[#3B82F6] py-3 text-xs font-bold text-white shadow-md shadow-blue-600/25 transition hover:brightness-105"
+          className="btn w-full"
         >
           <MessageCircle className="h-4 w-4" />
           <span>Ask Pocko AI</span>
@@ -111,11 +108,11 @@ export const DesktopSidebar: React.FC = () => {
           <button
             type="button"
             onClick={toggleDarkMode}
-            className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-zinc-900/8 bg-white py-2 text-xs font-bold text-zinc-700 transition hover:bg-zinc-50 dark:border-white/10 dark:bg-white/6 dark:text-zinc-200"
+            className="btn-secondary flex-1"
           >
             {darkMode ? (
               <>
-                <Sun className="h-3.5 w-3.5 text-amber-300" />
+                <Sun className="h-3.5 w-3.5 tone-accent" />
                 <span>Light</span>
               </>
             ) : (

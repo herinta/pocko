@@ -32,7 +32,7 @@ const TxBadgeArt: React.FC<{ iconKey: ReviewTransaction['iconKey'] }> = ({ iconK
   switch (iconKey) {
     case 'noodles':
       return (
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FDF2DC] shadow-inner dark:bg-amber-500/15">
+        <div className="icon-tile h-16 w-16">
           {/* Takeout box + chopsticks SVG matching mockup */}
           <svg className="h-10 w-10" viewBox="0 0 48 48" fill="none">
             <path d="M18 8 L23 18" stroke="#92400E" strokeWidth="2.4" strokeLinecap="round" />
@@ -45,25 +45,25 @@ const TxBadgeArt: React.FC<{ iconKey: ReviewTransaction['iconKey'] }> = ({ iconK
       );
     case 'coffee':
       return (
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FEF3C7] text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+        <div className="icon-tile h-16 w-16">
           <Coffee className="h-8 w-8" />
         </div>
       );
     case 'groceries':
       return (
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#DCFCE7] text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+        <div className="icon-tile h-16 w-16">
           <ShoppingBasket className="h-8 w-8" />
         </div>
       );
     case 'ride':
       return (
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#EDE9FE] text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+        <div className="icon-tile h-16 w-16">
           <Car className="h-8 w-8" />
         </div>
       );
     case 'bakery':
       return (
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFE4E6] text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">
+        <div className="icon-tile h-16 w-16">
           <Croissant className="h-8 w-8" />
         </div>
       );
@@ -100,7 +100,7 @@ const SwipeCard: React.FC<SwipeCardProps> = ({ tx, onDecide }) => {
       animate={{ scale: 1, opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.18 } }}
       whileDrag={{ cursor: 'grabbing' }}
-      className="pocko-card relative z-20 flex w-full cursor-grab flex-col items-center rounded-[30px] px-6 py-7 text-center select-none"
+      className="pocko-card relative z-20 flex w-full cursor-grab flex-col items-center px-6 py-7 text-center select-none"
     >
       {/* Live Swipe Stamps */}
       <motion.span
@@ -121,7 +121,7 @@ const SwipeCard: React.FC<SwipeCardProps> = ({ tx, onDecide }) => {
       <h3 className="mt-4 text-lg font-extrabold tracking-tight text-zinc-900 dark:text-white">
         {tx.merchant}
       </h3>
-      <p className="mt-0.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+      <p className="mt-0.5 text-xs font-medium text-muted">
         {formatExpenseDateTime(tx.dateTime)} · {categoryLabel(tx.category)}
       </p>
 
@@ -130,8 +130,8 @@ const SwipeCard: React.FC<SwipeCardProps> = ({ tx, onDecide }) => {
       </div>
 
       {/* Contextual Note */}
-      <div className="mt-5 flex w-full items-start gap-2.5 rounded-2xl bg-[#FDF6E7] px-3.5 py-3 text-left dark:bg-[#222B24]">
-        <UtensilsCrossed className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
+      <div className="inset-panel mt-5 flex w-full items-start gap-2.5 px-3.5 py-3 text-left">
+        <UtensilsCrossed className="tone-accent mt-0.5 h-4 w-4 shrink-0" />
         <p className="text-xs font-medium leading-relaxed text-zinc-700 dark:text-zinc-200">
           {tx.note}
         </p>
@@ -198,7 +198,7 @@ export const ReviewDeckView: React.FC<ReviewDeckViewProps> = ({ embedded = false
             type="button"
             aria-label="Back to Home"
             onClick={() => setActiveTab('home')}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-zinc-800 shadow-xs dark:bg-white/10 dark:text-zinc-100"
+            className="icon-btn"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -213,9 +213,9 @@ export const ReviewDeckView: React.FC<ReviewDeckViewProps> = ({ embedded = false
                   key={idx}
                   className={`h-1.5 rounded-full transition-all ${
                     isCurrent
-                      ? 'w-5 bg-blue-600'
+                      ? 'w-5 bg-[var(--pine)]'
                       : isCompleted
-                        ? 'w-1.5 bg-blue-400'
+                        ? 'w-1.5 bg-[var(--pine)] opacity-50'
                         : 'w-1.5 bg-zinc-300 dark:bg-white/20'
                   }`}
                 />
@@ -227,7 +227,7 @@ export const ReviewDeckView: React.FC<ReviewDeckViewProps> = ({ embedded = false
             type="button"
             aria-label="Close Review"
             onClick={() => setActiveTab('home')}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-zinc-800 shadow-xs dark:bg-white/10 dark:text-zinc-100"
+            className="icon-btn"
           >
             <X className="h-4 w-4" />
           </button>
@@ -241,10 +241,10 @@ export const ReviewDeckView: React.FC<ReviewDeckViewProps> = ({ embedded = false
             <div className="relative w-full max-w-[360px] pb-4">
               {/* Background stacked cards */}
               {thirdTx && (
-                <div className="pocko-card pointer-events-none absolute inset-x-4 top-4 bottom-0 z-0 translate-y-2 scale-[0.92] rounded-[28px] opacity-60" />
+                <div className="pocko-card pointer-events-none absolute inset-x-4 top-4 bottom-0 z-0 translate-y-2 scale-[0.92] opacity-60" />
               )}
               {nextTx && (
-                <div className="pocko-card pointer-events-none absolute inset-x-2 top-2 bottom-2 z-10 translate-y-1 scale-[0.96] rounded-[28px] opacity-85" />
+                <div className="pocko-card pointer-events-none absolute inset-x-2 top-2 bottom-2 z-10 translate-y-1 scale-[0.96] opacity-85" />
               )}
 
               <AnimatePresence mode="wait">
@@ -252,7 +252,7 @@ export const ReviewDeckView: React.FC<ReviewDeckViewProps> = ({ embedded = false
               </AnimatePresence>
             </div>
 
-            <p className="mt-4 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+            <p className="mt-4 text-xs font-semibold text-muted">
               How do you feel about this one?
             </p>
 
@@ -261,7 +261,7 @@ export const ReviewDeckView: React.FC<ReviewDeckViewProps> = ({ embedded = false
               <button
                 type="button"
                 onClick={() => handleDecide('regret')}
-                className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-rose-500/15 bg-[#FEF2F2] py-3.5 text-rose-600 transition hover:bg-rose-100/80 active:scale-95 dark:border-rose-400/20 dark:bg-rose-500/15 dark:text-rose-300"
+                className="btn-secondary btn-review"
               >
                 <X className="h-5 w-5 stroke-[2.4]" />
                 <span className="text-xs font-bold">Regret</span>
@@ -270,7 +270,7 @@ export const ReviewDeckView: React.FC<ReviewDeckViewProps> = ({ embedded = false
               <button
                 type="button"
                 onClick={() => handleDecide('okay')}
-                className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-zinc-900/8 bg-[#F4F4F5] py-3.5 text-zinc-700 transition hover:bg-zinc-200/70 active:scale-95 dark:border-white/10 dark:bg-white/10 dark:text-zinc-200"
+                className="btn-secondary btn-review"
               >
                 <Minus className="h-5 w-5 stroke-[2.4]" />
                 <span className="text-xs font-bold">Okay</span>
@@ -279,14 +279,14 @@ export const ReviewDeckView: React.FC<ReviewDeckViewProps> = ({ embedded = false
               <button
                 type="button"
                 onClick={() => handleDecide('worth_it')}
-                className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-emerald-500/20 bg-[#ECFDF5] py-3.5 text-emerald-700 transition hover:bg-emerald-100/80 active:scale-95 dark:border-emerald-400/20 dark:bg-emerald-500/15 dark:text-emerald-300"
+                className="btn-secondary btn-review"
               >
                 <Heart className="h-5 w-5 stroke-[2.2]" />
                 <span className="text-xs font-bold">Worth it</span>
               </button>
             </div>
 
-            <p className="mt-3 text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
+            <p className="mt-3 text-[11px] font-medium text-muted">
               Or swipe: left for regret, right for worth it
             </p>
           </>
@@ -294,37 +294,37 @@ export const ReviewDeckView: React.FC<ReviewDeckViewProps> = ({ embedded = false
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="pocko-card flex w-full max-w-[360px] flex-col items-center rounded-[30px] p-7 text-center"
+            className="pocko-card flex w-full max-w-[360px] flex-col items-center p-7 text-center"
           >
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+            <div className="icon-tile h-14 w-14">
               <Sparkles className="h-7 w-7" />
             </div>
             <h3 className="mt-4 text-lg font-extrabold text-zinc-900 dark:text-white">
               {reviewedTransactions.length > 0 ? 'All expenses reviewed' : 'No expenses'}
             </h3>
             {reviewedTransactions.length > 0 ? (
-              <div className="mt-5 grid w-full grid-cols-3 gap-2 rounded-2xl bg-zinc-50 p-3 dark:bg-white/5">
+              <div className="inset-panel mt-5 grid w-full grid-cols-3 gap-2 p-3">
                 <div>
                   <div className="tabular-nums text-base font-extrabold text-rose-600 dark:text-rose-300">
                     {regretCount}
                   </div>
-                  <div className="text-[10px] font-semibold text-zinc-500">Regret</div>
+                  <div className="text-[10px] font-semibold text-muted">Regret</div>
                 </div>
                 <div>
                   <div className="tabular-nums text-base font-extrabold text-zinc-700 dark:text-zinc-200">
                     {okayCount}
                   </div>
-                  <div className="text-[10px] font-semibold text-zinc-500">Okay</div>
+                  <div className="text-[10px] font-semibold text-muted">Okay</div>
                 </div>
                 <div>
-                  <div className="tabular-nums text-base font-extrabold text-emerald-600 dark:text-emerald-300">
+                  <div className="tabular-nums text-base font-extrabold tone-accent">
                     {worthCount}
                   </div>
-                  <div className="text-[10px] font-semibold text-zinc-500">Worth it</div>
+                  <div className="text-[10px] font-semibold text-muted">Worth it</div>
                 </div>
               </div>
             ) : (
-              <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+              <p className="mt-1 text-xs leading-relaxed text-muted">
                 Expenses you log will appear here.
               </p>
             )}

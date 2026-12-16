@@ -44,13 +44,13 @@ export const HourlySpendChart: React.FC<HourlySpendChartProps> = ({ data, darkMo
           width={badgeWidth}
           height={18}
           rx={9}
-          fill="#F59E0B"
+          fill="var(--pine)"
         />
         <text
           x={cx}
           y={cy + 3.5}
           textAnchor="middle"
-          fill="#FFFFFF"
+          fill="var(--on-pine)"
           fontSize={9.5}
           fontWeight={700}
         >
@@ -77,7 +77,7 @@ export const HourlySpendChart: React.FC<HourlySpendChartProps> = ({ data, darkMo
                   x={x}
                   y={Number(y) + 12}
                   textAnchor="middle"
-                  fill={darkMode ? '#718096' : '#A1A1AA'}
+                  fill={'var(--muted)'}
                   fontSize={10}
                   fontWeight={600}
                 >
@@ -95,7 +95,7 @@ export const HourlySpendChart: React.FC<HourlySpendChartProps> = ({ data, darkMo
             width={44}
             tickFormatter={(v) => (v === 0 ? 'Rp0' : formatIDRCompact(Number(v)))}
             tick={{
-              fill: darkMode ? '#64748B' : '#A1A1AA',
+              fill: 'var(--muted)',
               fontSize: 9.5,
               fontWeight: 600,
             }}
@@ -106,8 +106,8 @@ export const HourlySpendChart: React.FC<HourlySpendChartProps> = ({ data, darkMo
               if (!active || !payload?.length) return null;
               const pt = payload[0].payload as HourlySpendPoint;
               return (
-                <div className="rounded-xl border border-zinc-900/10 bg-white px-2.5 py-1.5 text-xs shadow-lg dark:border-white/10 dark:bg-[#1E2E3B]">
-                  <div className="font-semibold text-zinc-500 dark:text-zinc-400">{pt.hourLabel}</div>
+                <div className="glass glass-overlay rounded-xl px-2.5 py-1.5 text-xs">
+                  <div className="font-semibold text-muted">{pt.hourLabel}</div>
                   <div className="tabular-nums font-bold text-zinc-900 dark:text-white">
                     {formatIDR(pt.amount)} spent
                   </div>
@@ -122,11 +122,11 @@ export const HourlySpendChart: React.FC<HourlySpendChartProps> = ({ data, darkMo
             label={renderPeakBadge}
           >
             {data.map((entry, idx) => {
-              let fill = darkMode ? '#223544' : '#DCE4F0';
+              let fill = 'var(--panel-inset)';
               if (entry.highlight) {
-                fill = '#3B82F6';
+                fill = 'var(--pine)';
               } else if (entry.amount > 0) {
-                fill = darkMode ? '#33536E' : '#93B4E8';
+                fill = 'var(--chart-secondary)';
               }
               return <Cell key={`bar-${idx}`} fill={fill} />;
             })}

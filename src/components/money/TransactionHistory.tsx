@@ -12,7 +12,7 @@ import { jakartaDate, expenseDate, formatExpenseDate } from '../../utils/expense
 
 const pageSize = 25;
 const unassigned = '#unassigned';
-const fieldClass = 'mt-1 w-full rounded-xl border border-zinc-900/10 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 focus:border-blue-500 dark:border-white/10 dark:bg-white/5 dark:text-white';
+const fieldClass = 'field mt-1';
 
 function ExpenseCorrection({ entry, deleting, onClose }: {
   entry: ReviewTransaction;
@@ -47,11 +47,11 @@ function ExpenseCorrection({ entry, deleting, onClose }: {
       <fieldset disabled={saving} className="space-y-3 text-sm">
         <h4 className="font-extrabold">{deleting ? `Delete ${entry.merchant}?` : 'Edit expense'}</h4>
         {deleting ? (
-          <p className="tabular-nums text-zinc-600 dark:text-zinc-300">
+          <p className="tabular-nums text-muted">
             Spending {formatIDR(entry.amount)} will be deleted from history and Review.
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-2 text-xs font-bold text-zinc-600 dark:text-zinc-300">
+          <div className="grid grid-cols-2 gap-2 text-xs font-bold text-muted">
             <label>
               Merchant
               <input className={fieldClass} required value={merchant} onChange={(event) => setMerchant(event.target.value)} />
@@ -85,7 +85,7 @@ function ExpenseCorrection({ entry, deleting, onClose }: {
             </label>
           </div>
         )}
-        <p className="rounded-xl bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-white/5 dark:text-zinc-300">
+        <p className="inset-panel text-muted px-3 py-2 text-xs">
           {entry.balanceEffect
             ? deleting ? 'The original debit will be refunded.' : 'Changing the amount or account updates the balance.'
             : 'The original debit is unknown. Changes only affect the history.'}
@@ -93,8 +93,8 @@ function ExpenseCorrection({ entry, deleting, onClose }: {
         {error && <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">{error}</p>}
         <div className="flex gap-2">
           <button type="button" onClick={() => onClose()}
-            className="flex-1 cursor-pointer rounded-full bg-zinc-100 py-2.5 text-xs font-bold dark:bg-white/8">Cancel</button>
-          <button type="submit" className={`flex-1 cursor-pointer rounded-full py-2.5 text-xs font-bold text-white disabled:opacity-60 ${deleting ? 'bg-rose-700' : 'bg-blue-600'}`}>
+            className="btn-secondary flex-1">Cancel</button>
+          <button type="submit" className={deleting ? 'btn-danger flex-1' : 'btn flex-1'}>
             {saving ? 'Saving…' : deleting ? 'Delete expense' : 'Save changes'}
           </button>
         </div>
@@ -178,8 +178,8 @@ export function TransactionHistory({ expenseRange }: { expenseRange?: SpendDateR
 
   return (
     <section className="mt-4">
-      {notice && <p role="status" className="mb-3 text-xs font-bold text-emerald-700 dark:text-emerald-300">{notice}</p>}
-      {!expenseRange && <div className="grid grid-cols-2 gap-2 text-xs font-bold text-zinc-600 dark:text-zinc-300">
+      {notice && <p role="status" className="mb-3 text-xs font-bold tone-accent">{notice}</p>}
+      {!expenseRange && <div className="grid grid-cols-2 gap-2 text-xs font-bold text-muted">
         <label>
           Search transactions
           <input type="search" value={query} className={fieldClass}
@@ -199,7 +199,7 @@ export function TransactionHistory({ expenseRange }: { expenseRange?: SpendDateR
         </label>
       </div>}
       {entries.length === 0 ? (
-        <p className="mt-5 rounded-2xl bg-zinc-50 p-4 text-sm text-zinc-600 dark:bg-white/5 dark:text-zinc-300">
+        <p className="inset-panel text-muted mt-5 p-4 text-sm">
           {expenseRange ? 'No expenses for the selected dates.'
             : search || accountId ? 'No matching transactions.' : 'No transactions yet.'}
         </p>
@@ -213,19 +213,19 @@ export function TransactionHistory({ expenseRange }: { expenseRange?: SpendDateR
                   <div className="flex items-start justify-between gap-3 py-2">
                     <div className="min-w-0">
                       <p className="wrap-break-word text-sm font-extrabold">{title}</p>
-                      <p className="wrap-break-word text-xs text-zinc-600 dark:text-zinc-300">
+                      <p className="wrap-break-word text-xs text-muted">
                         {details}{kind !== 'transfer' && ` · ${accountNames.get(entry.accountId ?? '') ?? 'No account'}`}
                       </p>
                       {day ? (
-                        <time dateTime={day} className="tabular-nums text-[11px] text-zinc-500">
+                        <time dateTime={day} className="tabular-nums text-[11px] text-muted">
                           {formatExpenseDate(day)}
                         </time>
                       ) : kind === 'expense' && (
-                        <p className="text-[11px] text-zinc-500">{entry.dateTime}</p>
+                        <p className="text-[11px] text-muted">{entry.dateTime}</p>
                       )}
                     </div>
                     <div className="shrink-0 text-right">
-                      <span className={`tabular-nums text-sm font-extrabold ${kind === 'income' ? 'text-emerald-700 dark:text-emerald-300' : ''}`}>
+                      <span className={`tabular-nums text-sm font-extrabold ${kind === 'income' ? 'tone-accent' : ''}`}>
                         {kind === 'income' ? `+${formatIDR(entry.amount)}` : formatIDR(kind === 'transfer' ? entry.amount : -entry.amount)}
                       </span>
                     </div>
@@ -238,7 +238,7 @@ export function TransactionHistory({ expenseRange }: { expenseRange?: SpendDateR
       )}
       {entries.length > limit && (
         <button type="button" onClick={() => setLimit((count) => count + pageSize)}
-          className="mt-2 w-full cursor-pointer rounded-full bg-zinc-100 py-2 text-xs font-bold dark:bg-white/8">
+          className="btn-secondary mt-2 w-full">
           Show more
         </button>
       )}

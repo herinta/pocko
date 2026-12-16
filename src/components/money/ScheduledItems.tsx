@@ -6,8 +6,7 @@ import { formatIDR } from '../../utils/currency';
 import { SwipeRow } from '../shared/SwipeRow';
 import { AmountInput } from '../shared/AmountInput';
 
-const field = 'mt-1 block w-full min-w-0 rounded-xl border border-zinc-900/10 bg-zinc-50 px-3 py-2.5 text-sm dark:border-white/10 dark:bg-[#15222C]';
-const primary = 'inline-flex cursor-pointer items-center justify-center gap-1 rounded-full bg-blue-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50';
+const field = 'field mt-1 block';
 
 interface Item {
   id: string;
@@ -103,11 +102,11 @@ export function ScheduledItems({ bills }: { bills: boolean }) {
             {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
           </select>
         </label>
-        {bills && <p className="font-medium text-zinc-500">Pocko deducts the balance on the due date. Past-due bills are processed when saved.</p>}
+        {bills && <p className="font-medium text-muted">Pocko deducts the balance on the due date. Past-due bills are processed when saved.</p>}
         {error && <p role="alert" className="text-rose-600">{error}</p>}
         <div className="flex justify-end gap-4">
-          <button type="button" className="cursor-pointer" onClick={() => { setDraft(undefined); setError(''); }}>Cancel</button>
-          <button type="submit" className={primary}>Save</button>
+          <button type="button" className="btn-secondary" onClick={() => { setDraft(undefined); setError(''); }}>Cancel</button>
+          <button type="submit" className="btn">Save</button>
         </div>
       </fieldset>
     </form>
@@ -119,22 +118,22 @@ export function ScheduledItems({ bills }: { bills: boolean }) {
         {bills && <label className="min-w-0 text-xs font-bold">Due month
           <input type="month" className={field} value={month} onChange={(e) => setMonth(e.target.value)} />
         </label>}
-        <button className={primary} onClick={() => open()}><Plus className="h-4 w-4" /> Add {bills ? 'bill' : 'subscription'}</button>
+        <button className="btn" onClick={() => open()}><Plus className="h-4 w-4" /> Add {bills ? 'bill' : 'subscription'}</button>
       </div>
-      {bills && <button className="mt-2 cursor-pointer text-xs font-bold text-blue-600 dark:text-blue-300"
+      {bills && <button className="text-action mt-2"
         onClick={() => setMonth(month ? '' : today.slice(0, 7))}>{month ? 'All months' : 'This month'}</button>}
       {bills && billError && <p role="alert" className="mt-3 text-xs text-rose-600">{billError}</p>}
-      {notice && <p role="status" className="mt-3 text-xs text-emerald-600">{notice}</p>}
+      {notice && <p role="status" className="mt-3 text-xs tone-accent">{notice}</p>}
       {error && <p role="alert" className="mt-3 text-xs text-rose-600">{error}</p>}
-      {items.length === 0 && <p className="mt-5 text-sm text-zinc-500">{bills ? 'No pending bills for these dates.' : 'No subscriptions yet.'}</p>}
+      {items.length === 0 && <p className="mt-5 text-sm text-muted">{bills ? 'No pending bills for these dates.' : 'No subscriptions yet.'}</p>}
       <div className="mt-3 divide-y divide-zinc-900/10 dark:divide-white/10">
         {items.map((item) => {
           const account = accounts.find((acc) => acc.id === item.accountId);
           if (deleting?.id === item.id) return (
             <div key={item.id} className="flex flex-wrap items-center gap-3 py-4 text-xs font-bold">
               <p className="flex-1">Delete {item.title}?</p>
-              <button disabled={saving} onClick={() => setDeleting(undefined)}>Cancel</button>
-              <button disabled={saving} onClick={() => void change(item, true)} className="text-rose-600">Delete</button>
+              <button className="btn-secondary btn-sm" disabled={saving} onClick={() => setDeleting(undefined)}>Cancel</button>
+              <button disabled={saving} onClick={() => void change(item, true)} className="btn-danger btn-sm">Delete</button>
             </div>
           );
           return (
@@ -142,7 +141,7 @@ export function ScheduledItems({ bills }: { bills: boolean }) {
               <div className="flex items-center justify-between gap-2 py-4">
                 <div className="min-w-0">
                   <p className="wrap-break-word text-sm font-extrabold">{item.title}</p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-300">
+                  <p className="text-xs text-muted">
                     {bills ? item.schedule ? formatExpenseDate(item.schedule) : 'Set date' : item.schedule}
                     {' · '}{account?.name ?? 'No account'}
                   </p>
@@ -153,7 +152,7 @@ export function ScheduledItems({ bills }: { bills: boolean }) {
                 <div className="shrink-0 text-right text-xs font-bold">
                   <p className="tabular-nums">{formatIDR(item.amount)}</p>
                   {!bills && <button disabled={saving} onClick={() => void change(item, false)}
-                    className="mt-1 cursor-pointer rounded-full bg-zinc-100 px-3 py-1 text-[11px] dark:bg-white/10">
+                    aria-pressed={item.active} className="btn-secondary btn-sm mt-1">
                     {item.active ? 'Active' : 'Inactive'}
                   </button>}
                 </div>

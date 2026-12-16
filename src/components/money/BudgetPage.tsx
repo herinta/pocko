@@ -9,9 +9,7 @@ import type { SpendingBudget } from '../../types/pocko';
 import { formatIDR } from '../../utils/currency';
 import { payCycleLabel } from '../../utils/expenseDate';
 
-const field = 'mt-1 w-full rounded-xl border border-zinc-900/10 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:bg-white/5 dark:text-white';
-const primary = 'cursor-pointer rounded-full bg-blue-600 px-3.5 py-2 text-xs font-bold text-white disabled:opacity-60';
-const cancel = 'cursor-pointer rounded-full bg-zinc-100 px-3.5 py-2 text-xs font-bold dark:bg-white/10';
+const field = 'field mt-1';
 
 export function BudgetPage({ onBack }: { onBack: () => void }) {
   const [offset, setOffset] = useState(0);
@@ -72,38 +70,37 @@ export function BudgetPage({ onBack }: { onBack: () => void }) {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button type="button" onClick={onBack} aria-label="Back to Money"
-            className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full border border-zinc-900/8 bg-white dark:border-white/10 dark:bg-white/10">
+            className="icon-btn">
             <ChevronLeft aria-hidden="true" className="h-5 w-5" />
           </button>
           <h1 tabIndex={-1} ref={headingRef} className="text-xl font-extrabold outline-none sm:text-2xl">Monthly budget</h1>
         </div>
-        <div className="flex flex-wrap gap-1 rounded-full border border-zinc-900/8 bg-white p-1 dark:border-white/10 dark:bg-white/8">
+        <div className="segments w-full sm:w-auto">
           {['Previous', 'This cycle', 'Next'].map((label, index) => (
             <button key={label} type="button" aria-pressed={offset === index - 1} disabled={saving}
               onClick={() => { setOffset(index - 1); setEditing(null); setDeleting(undefined); setError(''); setNotice(''); }}
-              className={`cursor-pointer rounded-full px-2.5 py-1.5 text-xs font-bold ${offset === index - 1
-                ? 'bg-blue-600 text-white' : 'text-zinc-600 dark:text-zinc-300'}`}>{label}</button>
+              className="tabular-nums">{label}</button>
           ))}
         </div>
       </header>
 
-      <section aria-label="Budget summary" className="mt-4 rounded-[28px] border border-blue-700/10 bg-blue-50 px-4 py-5 sm:px-6 dark:border-blue-300/15 dark:bg-[#122641]">
-        <p className="tabular-nums text-xs font-bold text-blue-900 dark:text-blue-200">{payCycleLabel(cycleStart)}</p>
-        <p className={`mt-4 text-xs font-bold ${summary.remaining < 0 ? 'text-rose-800 dark:text-rose-200' : 'text-blue-900 dark:text-blue-200'}`}>
+      <section aria-label="Budget summary" className="pocko-card mt-4 px-4 py-5 sm:px-6">
+        <p className="tone-accent tabular-nums text-xs font-bold">{payCycleLabel(cycleStart)}</p>
+        <p className={`mt-4 text-xs font-bold ${summary.remaining < 0 ? 'text-rose-800 dark:text-rose-200' : 'tone-accent'}`}>
           {summary.remaining < 0 ? 'Over budget' : 'Remaining budget'}
         </p>
         <p className="tabular-nums mt-0.5 text-3xl font-extrabold tracking-tight sm:text-4xl">{formatIDR(Math.abs(summary.remaining))}</p>
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-300/15" aria-hidden="true">
-          <div className={`h-full rounded-full ${summary.remaining < 0 ? 'bg-rose-600' : 'bg-blue-600'}`}
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--panel-inset)]" aria-hidden="true">
+          <div className={`h-full rounded-full ${summary.remaining < 0 ? 'bg-rose-600' : 'bg-[var(--pine)]'}`}
             style={{ width: `${percentUsed}%` }} />
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-3">
           <div>
-            <dt className="text-xs text-zinc-600 dark:text-zinc-300">Total budget</dt>
+            <dt className="text-xs text-muted">Total budget</dt>
             <dd className="tabular-nums font-bold">{formatIDR(summary.limit)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-zinc-600 dark:text-zinc-300">Spent</dt>
+            <dt className="text-xs text-muted">Spent</dt>
             <dd className="tabular-nums font-bold">{formatIDR(summary.spent)}</dd>
           </div>
         </dl>
@@ -117,18 +114,18 @@ export function BudgetPage({ onBack }: { onBack: () => void }) {
       <div className="mt-5 flex items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-extrabold sm:text-base">Category budgets</h2>
-          <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Limits carry over to the next cycle.</p>
+          <p className="mt-0.5 text-xs text-muted">Limits carry over to the next cycle.</p>
         </div>
         {offset >= 0 && !editing && !deleting && (
-          <button type="button" onClick={() => openForm()} className={`${primary} inline-flex items-center gap-1.5`}>
+          <button type="button" onClick={() => openForm()} className="btn btn-sm shrink-0">
             <Plus aria-hidden="true" className="h-3.5 w-3.5" /> Add budget
           </button>
         )}
       </div>
-      {notice && <p role="status" className="mt-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">{notice}</p>}
+      {notice && <p role="status" className="mt-2 text-xs font-bold tone-accent">{notice}</p>}
 
       {(editing || deleting) && (
-        <form ref={formRef} onSubmit={submit} className="pocko-card mt-3 rounded-2xl p-4">
+        <form ref={formRef} onSubmit={submit} className="pocko-card mt-3 p-4">
           <fieldset disabled={saving} className="space-y-3 text-xs font-bold">
             {deleting ? (
               <p>Stop budget {categoryLabel(deleting.category)} from this cycle? Your expense history will be kept.</p>
@@ -156,8 +153,8 @@ export function BudgetPage({ onBack }: { onBack: () => void }) {
             )}
             {error && <p role="alert" className="text-rose-700 dark:text-rose-300">{error}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" className={cancel} onClick={() => { setEditing(null); setDeleting(undefined); setError(''); }}>Cancel</button>
-              <button type="submit" className={deleting ? primary.replace('bg-blue-600', 'bg-rose-700') : primary}>
+              <button type="button" className="btn-secondary btn-sm" onClick={() => { setEditing(null); setDeleting(undefined); setError(''); }}>Cancel</button>
+              <button type="submit" className={deleting ? 'btn-danger btn-sm' : 'btn btn-sm'}>
                 {saving ? 'Saving…' : deleting ? 'Stop budget' : 'Save budget'}
               </button>
             </div>
@@ -166,26 +163,26 @@ export function BudgetPage({ onBack }: { onBack: () => void }) {
       )}
 
       {budgets.length === 0 ? (
-        !editing && <p className="mt-4 rounded-2xl bg-zinc-50 p-4 text-sm text-zinc-600 dark:bg-white/5 dark:text-zinc-300">No budgets for this cycle.</p>
+        !editing && <p className="pocko-card text-muted mt-4 p-4 text-sm">No budgets for this cycle.</p>
       ) : (
         <ul className="mt-3 space-y-2">
           {budgets.map((budget) => (
-            <li key={budget.id} className="pocko-card rounded-2xl p-4">
+            <li key={budget.id} className="pocko-card p-4">
               <SwipeRow label={`budget ${categoryLabel(budget.category)}`} disabled={saving}
                 onEdit={offset < 0 ? undefined : () => { setDeleting(undefined); openForm(budget); }}
                 onDelete={offset < 0 ? undefined : () => { setEditing(null); setError(''); setNotice(''); setDeleting(budget); formRef.current?.scrollIntoView(); }}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="wrap-break-word text-sm font-extrabold">{categoryLabel(budget.category)}</p>
-                  <p className="tabular-nums text-xs text-zinc-600 dark:text-zinc-300">{formatIDR(budget.spent)} of {formatIDR(budget.limit)}</p>
+                  <p className="tabular-nums text-xs text-muted">{formatIDR(budget.spent)} of {formatIDR(budget.limit)}</p>
                 </div>
               </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10" aria-hidden="true">
-                <div className={`h-full rounded-full ${budget.remaining < 0 ? 'bg-rose-500' : 'bg-blue-600'}`}
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--panel-inset)]" aria-hidden="true">
+                <div className={`h-full rounded-full ${budget.remaining < 0 ? 'bg-rose-500' : 'bg-[var(--pine)]'}`}
                   style={{ width: `${Math.min(100, budget.spent / budget.limit * 100)}%` }} />
               </div>
               <p className={`tabular-nums mt-1.5 text-xs font-bold ${budget.remaining < 0
-                ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}`}>
+                ? 'text-rose-700 dark:text-rose-300' : 'tone-accent'}`}>
                 {budget.remaining < 0 ? 'Over budget' : 'Remaining'} {formatIDR(Math.abs(budget.remaining))}
               </p>
               </SwipeRow>
