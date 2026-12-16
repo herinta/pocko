@@ -129,6 +129,25 @@ interface DbTransactionRow {
   budget_debit?: number | null;
 }
 
+function readTransaction(t: DbTransactionRow): ReviewTransaction {
+  return {
+    id: t.id,
+    merchant: t.merchant,
+    accountId: t.account_id ?? undefined,
+    dateTime: t.date_time,
+    createdAt: t.created_at,
+    category: t.category,
+    amount: Number(t.amount),
+    note: t.note,
+    iconKey: t.icon_key,
+    reaction: t.reaction ?? undefined,
+    revision: t.history_revision ?? 0,
+    balanceEffect: t.account_debit != null && t.budget_debit != null
+      ? { accountDebit: Number(t.account_debit), budgetDebit: Number(t.budget_debit) }
+      : undefined,
+  };
+}
+
 interface DbBillRow {
   id: string;
   title: string;
@@ -306,22 +325,7 @@ export async function fetchPockoWorkspace(): Promise<{
       revision: entry.history_revision ?? 0,
     }));
 
-    const allTx = ((txRes.data ?? []) as DbTransactionRow[]).map((t) => ({
-      id: t.id,
-      merchant: t.merchant,
-      accountId: t.account_id ?? undefined,
-      dateTime: t.date_time,
-      createdAt: t.created_at,
-      category: t.category,
-      amount: Number(t.amount),
-      note: t.note,
-      iconKey: t.icon_key,
-      reaction: t.reaction ?? undefined,
-      revision: t.history_revision ?? 0,
-      balanceEffect: t.account_debit != null && t.budget_debit != null
-        ? { accountDebit: Number(t.account_debit), budgetDebit: Number(t.budget_debit) }
-        : undefined,
-    }));
+    const allTx = ((txRes.data ?? []) as DbTransactionRow[]).map(readTransaction);
 
     const reviewQueue = allTx.filter((t) => !t.reaction);
     const reviewedTransactions = allTx.filter((t) => Boolean(t.reaction));
@@ -638,6 +642,23 @@ export async function updateUpcomingBillInDb(bill: UpcomingBill) {
   if (error?.code === 'PGRST202') throw new Error('Run money-automation.sql in Supabase first.');
   if (error) throw databaseError(error);
   return Number(data);
+}
+
+export async function payBillsEarlyInDb(bills: UpcomingBill[]) {
+  if (!supabase) return;
+  const { data, error } = await supabase.rpc('pocko_pay_bills_early', {
+    p_workspace_id: WORKSPACE_ID,
+    p_month: bills.length > 1 ? bills[0].dueOn?.slice(0, 7) : null,
+    p_bills: bills.map(({ id, title, amount, accountId, dueOn }) => ({
+      id, title, amount, account_id: accountId, due_on: dueOn,
+    })),
+  });
+  if (error?.code === 'PGRST202') throw new Error('Run pay-bills-early.sql in Supabase to enable early payments.');
+  if (error) throw databaseError(error);
+  const result = data as { balances: Record<string, number>; payments: DbTransactionRow[]; safe_to_spend: number };
+  return {
+    balances: result.balances, transactions: result.payments.map(readTransaction), safeToSpend: Number(result.safe_to_spend),
+  };
 }
 
 export async function payDueBillsInDb(expected: string[]) {

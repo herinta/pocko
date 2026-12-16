@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { identifySalaryAccounts, totalAccountBalance, useJakartaToday, useMonthlyBudgets, usePockoStore } from '../../store/usePockoStore';
 import type { AccountItem } from '../../types/pocko';
+import { billMonthLabel, billTotal } from '../../utils/bills';
 import { formatIDR } from '../../utils/currency';
 import { SettingsButton } from '../shared/SettingsButton';
 import { SwipeRow } from '../shared/SwipeRow';
@@ -101,7 +102,7 @@ export function MoneyPage({ view }: { view: keyof typeof titles }) {
           className="icon-btn"><ChevronLeft className="h-5 w-5" /></button>
         <h1 className="text-xl font-extrabold">{titles[view]}</h1>
       </header>
-      <section className="pocko-card p-4 sm:p-5">
+      <section className={view === 'bills' ? undefined : 'pocko-card p-4 sm:p-5'}>
         {view === 'accounts' && <AccountList />}
         {view === 'history' && <TransactionHistory />}
         {view === 'income' && <IncomePanel onAddAccount={() => go('accounts')} />}
@@ -112,16 +113,14 @@ export function MoneyPage({ view }: { view: keyof typeof titles }) {
   );
 }
 
-const monthFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' });
-
 export function MoneyView({ embedded = false }: { embedded?: boolean }) {
   const accounts = usePockoStore((s) => s.accounts);
   const transactionCount = usePockoStore((s) => s.reviewedTransactions.length + s.reviewQueue.length + s.incomeEntries.length + s.accountTransfers.length);
   const budgets = useMonthlyBudgets();
   const today = useJakartaToday();
-  const monthLabel = monthFormat.format(new Date(today));
-  const monthTotal = usePockoStore((s) => s.upcomingBills.reduce((sum, bill) =>
-    bill.dueOn?.startsWith(today.slice(0, 7)) ? sum + bill.amount : sum, 0));
+  const month = today.slice(0, 7);
+  const monthLabel = billMonthLabel(month);
+  const monthTotal = usePockoStore((s) => billTotal(s.upcomingBills.filter((bill) => bill.dueOn?.startsWith(month))));
   const totalBalance = totalAccountBalance(accounts);
   const activeSubs = usePockoStore((s) => s.subscriptions).filter((sub) => sub.active);
   const setMoneySubView = usePockoStore((s) => s.setMoneySubView);

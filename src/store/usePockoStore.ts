@@ -15,6 +15,7 @@ import {
   insertUpcomingBillToDb,
   isSupabaseConfigured,
   payDueBillsInDb,
+  payBillsEarlyInDb,
   correctIncomeInDb,
   recordIncomeInDb,
   recordSavingHabitToDb,
@@ -97,6 +98,7 @@ interface PockoState {
   supabaseError: string | null;
   moneySaving: boolean;
   processDueBills: () => Promise<void>;
+  payBillsEarly: (bills: UpcomingBill[]) => Promise<void>;
   billError: string | null;
 
   // Actions
@@ -493,6 +495,34 @@ export const usePockoStore = create<PockoState>((set, get) => {
     }
   }
 
+  function payLocalBills(bills: UpcomingBill[], today: string, early: boolean) {
+    const state = get();
+    const accounts = state.accounts.map((account) => ({ ...account }));
+    const transactions: ReviewTransaction[] = [];
+    const paid = new Set<string>();
+    let safe = state.safeToSpend;
+    for (const bill of bills) {
+      const account = accounts.find((item) => item.id === bill.accountId);
+      if (!account || account.balance < bill.amount) {
+        if (early) throw new Error('Insufficient funds. No bills were paid.');
+        continue;
+      }
+      account.balance -= bill.amount;
+      paid.add(bill.id);
+      safe += bill.reservedAmount ?? 0;
+      const budgetDebit = Math.min(Math.max(safe, 0), bill.amount);
+      safe -= budgetDebit;
+      transactions.push({
+        id: 'paid-' + bill.id, accountId: account.id, merchant: bill.title, amount: bill.amount,
+        category: 'Bills', dateTime: today, createdAt: new Date().toISOString(), iconKey: 'groceries',
+        note: early ? 'Paid early. Due ' + bill.dueOn : 'Scheduled bill',
+        balanceEffect: { accountDebit: bill.amount, budgetDebit },
+      });
+    }
+    if (paid.size) set({ accounts, safeToSpend: safe, reviewQueue: [...transactions, ...state.reviewQueue],
+      upcomingBills: state.upcomingBills.filter((bill) => !paid.has(bill.id)) });
+  }
+
   return {
   darkMode: false,
   activeTab: 'home',
@@ -524,6 +554,31 @@ export const usePockoStore = create<PockoState>((set, get) => {
   supabaseError: null,
   moneySaving: false,
   billError: null,
+  payBillsEarly: (bills) => saveMoney(async () => {
+    const { upcomingBills } = get();
+    const today = jakartaDate();
+    const ids = new Set(bills.map((bill) => bill.id));
+    const month = bills[0]?.dueOn?.slice(0, 7);
+    if (!month || ids.size !== bills.length || bills.some((bill) =>
+      !upcomingBills.includes(bill) || !bill.accountId || !bill.dueOn || bill.dueOn <= today ||
+      bill.dueOn.slice(0, 7) !== month || bill.amount <= 0) ||
+      (bills.length > 1 && upcomingBills.filter((bill) => bill.dueOn?.startsWith(month)).length !== bills.length)) {
+      throw new Error('Bills changed. Reopen the month and try again.');
+    }
+    const receipt = await payBillsEarlyInDb(bills);
+    if (!receipt) {
+      payLocalBills(bills, today, true);
+      return;
+    }
+    set((state) => ({
+      accounts: state.accounts.map((account) => Object.hasOwn(receipt.balances, account.id)
+        ? { ...account, balance: Number(receipt.balances[account.id]) } : account),
+      safeToSpend: receipt.safeToSpend,
+      upcomingBills: state.upcomingBills.filter((bill) => !ids.has(bill.id)),
+      reviewQueue: [...receipt.transactions, ...state.reviewQueue],
+    }));
+  }),
+
   processDueBills: async () => {
     const state = get();
     if (state.moneySaving || hydrating || !state.upcomingBills.length) return;
@@ -543,26 +598,7 @@ export const usePockoStore = create<PockoState>((set, get) => {
       }
       return;
     }
-    const accounts = state.accounts.map((account) => ({ ...account }));
-    const transactions: ReviewTransaction[] = [];
-    const paid = new Set<string>();
-    let safe = state.safeToSpend;
-    for (const bill of due) {
-      const account = accounts.find((item) => item.id === bill.accountId);
-      if (!account || account.balance < bill.amount) continue;
-      account.balance -= bill.amount;
-      paid.add(bill.id);
-      safe += bill.reservedAmount ?? 0;
-      const budgetDebit = Math.min(Math.max(safe, 0), bill.amount);
-      safe -= budgetDebit;
-      transactions.push({
-        id: 'paid-' + bill.id, accountId: account.id, merchant: bill.title, amount: bill.amount,
-        category: 'Bills', dateTime: today, createdAt: new Date().toISOString(), iconKey: 'groceries',
-        note: 'Scheduled bill', balanceEffect: { accountDebit: bill.amount, budgetDebit },
-      });
-    }
-    if (paid.size) set({ accounts, safeToSpend: safe, reviewQueue: [...transactions, ...state.reviewQueue],
-      upcomingBills: state.upcomingBills.filter((bill) => !paid.has(bill.id)) });
+    payLocalBills(due, today, false);
   },
 
   hydrateFromSupabase: async () => {

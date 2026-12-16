@@ -11,7 +11,7 @@ Pocko is a calm, habit-driven personal finance web application designed to repla
 - **Home** menampilkan total dan grafik per jam dari transaksi yang tercatat. **Review** menampilkan pengeluaran yang menunggu review.
 - **Money** berisi akun, e-wallet, transfer, tagihan, langganan, riwayat transaksi, dan Spending Breakdown mingguan atau bulanan.
 - **Budget bulanan** menghitung pemakaian kategori untuk setiap siklus tanggal 16 sampai 15. Batas kategori diteruskan ke siklus berikutnya.
-- **Upcoming Bills** menyimpan tanggal jatuh tempo dan bisa difilter berdasarkan bulan.
+- **Upcoming Bills** mengelompokkan tagihan per bulan jatuh tempo.
 - **Challenges** menyediakan Saving Coffee dan Saving Lunch dengan pencatatan harian terpisah. Ketuk checkpoint untuk memperbaiki status atau membatalkan catatan terakhir.
 
 ---
@@ -113,7 +113,7 @@ Jalankan [history-corrections-migration.sql](supabase/history-corrections-migrat
 
 Jalankan [monthly-budgets-migration.sql](supabase/monthly-budgets-migration.sql) di Supabase setelah migrasi akses pribadi, lalu [scheduled-bills-and-budget-rollover-migration.sql](supabase/scheduled-bills-and-budget-rollover-migration.sql). Halaman **Money → Monthly budget** menampilkan total, pemakaian, dan sisa budget per siklus. Siklus memakai waktu Jakarta dan berjalan dari tanggal 16 sampai 15. Batas kategori diteruskan ke siklus berikutnya selama belum diubah atau dihentikan. Pemakaian dihitung dari transaksi kategori itu pada siklus yang dipilih.
 
-Di **Money → Upcoming Bills**, pilih tanggal jatuh tempo saat menambah tagihan dan gunakan filter bulan untuk melihat jadwal. Tagihan lama yang belum mencatat tanggal bisa diperbarui lewat ikon pensil.
+Di **Money**, kartu **Upcoming Bills** menampilkan total yang belum dibayar untuk bulan kalender saat ini (WIB). Buka kartu untuk melihat total tiap bulan, lalu ketuk bulan untuk membuka rincian. Tagihan lama tanpa tanggal dikelompokkan di **No due date** dan bisa diedit dengan menggeser baris ke kiri.
 
 Di **Challenges**, pilih Saving Coffee atau Saving Lunch. Penghematan tidak mengubah saldo rekening.
 
@@ -129,11 +129,15 @@ Untuk gaji otomatis, jalankan [salary-split-migration.sql](supabase/salary-split
 
 ### Otomasi tagihan dan koreksi riwayat
 
-Setelah migrasi akses pribadi, transfer, koreksi riwayat, budget bulanan, tanggal tagihan, dan pemasukan, jalankan [money-automation.sql](supabase/money-automation.sql) sekali di SQL Editor. Periksa dulu tagihan lama di **Money → Upcoming Bills → All months**.
+Setelah migrasi akses pribadi, transfer, koreksi riwayat, budget bulanan, tanggal tagihan, dan pemasukan, jalankan [money-automation.sql](supabase/money-automation.sql) sekali di SQL Editor. Periksa dulu tagihan lama di **Money → Upcoming Bills**.
 
 Pocko mengecek tagihan setiap lima menit melalui pg_cron dan saat aplikasi dibuka. Tagihan jatuh tempo atau lewat tempo dengan akun yang dipilih akan mengurangi saldo Pocko dan masuk ke riwayat pengeluaran. Jika saldo kurang, tagihan ditunda hingga saldo cukup. Pembayaran bank atau e-wallet tetap dilakukan sendiri.
 
 Migrasi ini juga mengaktifkan edit tagihan, koreksi checkpoint, dan koreksi pemasukan manual. Gaji otomatis hanya bisa dibaca di riwayat. Fitur pembulatan Rp5.000 dinonaktifkan dan catatan target lama tetap tersimpan.
+
+### Pelunasan lebih awal
+
+Setelah migrasi otomasi tagihan, jalankan [pay-bills-early.sql](supabase/pay-bills-early.sql) sekali di SQL Editor. **Pay early** langsung mencatat pelunasan satu tagihan dari akun yang tertera. Untuk beberapa tagihan yang semuanya belum jatuh tempo, **Pay all early** menampilkan rincian potongan per akun sebelum konfirmasi. Saldo harus cukup untuk seluruh pembayaran. Pelunasan masuk ke riwayat pengeluaran hari ini, menghapus tagihan dari jadwal, dan tidak mengirim uang ke penyedia layanan.
 
 ### Reset kata sandi
 
