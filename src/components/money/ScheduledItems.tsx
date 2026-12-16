@@ -198,6 +198,15 @@ export function ScheduledItems({ bills }: { bills: boolean }) {
 
   return (
     <>
+      <section aria-label="Total outstanding" className="pocko-card mb-5 p-5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="tone-accent text-sm font-bold">Total outstanding</h2>
+          <span className="tint rounded-full px-2.5 py-1 text-xs font-bold">
+            {upcoming.length} {upcoming.length === 1 ? 'bill' : 'bills'}
+          </span>
+        </div>
+        <p className="tabular-nums mt-2 text-3xl font-extrabold tracking-tight wrap-anywhere">{formatIDR(billTotal(upcoming))}</p>
+      </section>
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-bold text-muted">By due month</span>
         <button className="btn btn-sm" onClick={() => open()}><Plus className="h-4 w-4" /> Add bill</button>

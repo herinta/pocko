@@ -64,9 +64,3 @@ export function formatExpenseDateTime(value: string): string {
   const day = expenseDate({ dateTime: value });
   return day ? `${formatExpenseDate(day)}${value.slice(day.length)}` : value;
 }
-
-export function expenseHour(dateTime: string): number | undefined {
-  const time = dateTime.match(/\b(0?[1-9]|1[0-2]):[0-5]\d\s*(AM|PM)\b/i);
-  if (!time) return;
-  return (Number(time[1]) % 12) + (time[2].toUpperCase() === 'PM' ? 12 : 0);
-}

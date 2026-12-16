@@ -1,16 +1,15 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useJakartaToday, usePockoStore } from '../../store/usePockoStore';
-import type { DayPresetId, DaySnapshot, SpendDateRange } from '../../types/pocko';
+import type { SpendPreset, DaySnapshot, SpendDateRange } from '../../types/pocko';
 import { formatIDRCompact } from '../../utils/currency';
-import { addCalendarDays } from '../../utils/expenseDate';
 
 interface SpendDatePickerProps {
-  snapshots: Record<DayPresetId, DaySnapshot>;
+  snapshots: Record<SpendPreset, DaySnapshot>;
   desktop?: boolean;
 }
 
-const presets: DayPresetId[] = ['today', 'yesterday'];
+const presets: SpendPreset[] = ['today', 'yesterday', 'week'];
 const optionClass = 'flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition';
 const selectedClass = 'tint';
 const unselectedClass = 'text-muted';
@@ -87,8 +86,7 @@ export function SpendDatePicker({ snapshots, desktop = false }: SpendDatePickerP
           ))}
           <button type="button" aria-expanded={Boolean(draft)} className={`${optionClass} ${range ? selectedClass : unselectedClass}`}
             onClick={() => {
-              const day = selectedDay === 'yesterday' ? addCalendarDays(today, -1) : today;
-              setDraft(draft ? null : range ?? { start: day, end: day });
+              setDraft(draft ? null : range ?? snapshots[selectedDay].range);
               setError('');
             }}>
             Date range

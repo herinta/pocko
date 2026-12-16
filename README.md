@@ -8,7 +8,7 @@ Pocko is a calm, habit-driven personal finance web application designed to repla
 
 ## Fitur
 
-- **Home** menampilkan total dan grafik per jam dari transaksi yang tercatat. **Review** menampilkan pengeluaran yang menunggu review.
+- **Home** menampilkan total dan grafik Senin–Minggu (WIB). Pembayaran dari Upcoming Bills dan kategori Installments dikecualikan dari pengeluaran harian, namun tetap masuk ke riwayat Money. Rentang khusus di atas 7 hari dikelompokkan per minggu, lalu per bulan bila melebihi 56 hari. **Review** menampilkan pengeluaran yang menunggu review.
 - **Money** berisi akun, e-wallet, transfer, tagihan, langganan, riwayat transaksi, dan Spending Breakdown mingguan atau bulanan.
 - **Budget bulanan** menghitung pemakaian kategori untuk setiap siklus tanggal 16 sampai 15. Batas kategori diteruskan ke siklus berikutnya.
 - **Upcoming Bills** mengelompokkan tagihan per bulan jatuh tempo.
@@ -56,7 +56,7 @@ pocko/
     │   │   └── BottomNav.tsx      # 4-tab floating mobile pill navigation
     │   ├── home/
     │   │   ├── HomeView.tsx       # Mobile Home & Bento Spend Card
-    │   │   └── HourlySpendChart.tsx
+    │   │   └── SpendChart.tsx
     │   ├── money/
     │   │   ├── MoneyView.tsx      # Accounts, Safe-to-Spend, Shortcuts, Coming Up
     │   │   └── SpendingBreakdown.tsx # Interactive Week/Month Donut & Categories
@@ -113,7 +113,7 @@ Jalankan [history-corrections-migration.sql](supabase/history-corrections-migrat
 
 Jalankan [monthly-budgets-migration.sql](supabase/monthly-budgets-migration.sql) di Supabase setelah migrasi akses pribadi, lalu [scheduled-bills-and-budget-rollover-migration.sql](supabase/scheduled-bills-and-budget-rollover-migration.sql). Halaman **Money → Monthly budget** menampilkan total, pemakaian, dan sisa budget per siklus. Siklus memakai waktu Jakarta dan berjalan dari tanggal 16 sampai 15. Batas kategori diteruskan ke siklus berikutnya selama belum diubah atau dihentikan. Pemakaian dihitung dari transaksi kategori itu pada siklus yang dipilih.
 
-Di **Money**, kartu **Upcoming Bills** menampilkan total yang belum dibayar untuk bulan kalender saat ini (WIB). Buka kartu untuk melihat total tiap bulan, lalu ketuk bulan untuk membuka rincian. Tagihan lama tanpa tanggal dikelompokkan di **No due date** dan bisa diedit dengan menggeser baris ke kiri.
+Di **Money**, kartu **Upcoming Bills** menampilkan total yang belum dibayar untuk bulan kalender saat ini (WIB). Buka kartu untuk melihat **Total outstanding** (jumlah seluruh tagihan yang belum dibayar, termasuk tanpa tanggal) dan total tiap bulan, lalu ketuk bulan untuk membuka rincian. Tagihan lama tanpa tanggal dikelompokkan di **No due date** dan bisa diedit dengan menggeser baris ke kiri.
 
 Di **Challenges**, pilih Saving Coffee atau Saving Lunch. Penghematan tidak mengubah saldo rekening.
 

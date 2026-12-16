@@ -1,3 +1,4 @@
+import { isDailySpend } from '../../utils/homeSpending';
 import { AmountInput } from '../shared/AmountInput';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -126,7 +127,7 @@ export function TransactionHistory({ expenseRange }: { expenseRange?: SpendDateR
 
   const search = query.trim().toLowerCase();
   const accountNames = new Map(accounts.map((account) => [account.id, account.name]));
-  const expenseRows = [...queue, ...reviewed].map((entry): HistoryRow => ({
+  const expenseRows = [...queue, ...reviewed].filter((entry) => !expenseRange || isDailySpend(entry)).map((entry): HistoryRow => ({
     kind: 'expense', entry, title: entry.merchant, details: categoryLabel(entry.category), day: expenseDate(entry),
   }));
   const incomeRows = (income ?? []).map((entry): HistoryRow => ({

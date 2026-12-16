@@ -53,16 +53,17 @@
   padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   overflow: hidden;
 }
+.spend-chart { height: 136px; }
 @media (max-height: 710px) {
   .home-screen > div, .home-screen > section { margin-top: 0.5rem; }
   .home-screen .pocko-card { padding-block: 0.6rem; }
-  .home-screen .recharts-responsive-container { max-height: 100px; }
+  .home-screen .spend-chart { height: 108px; }
 }
 @media (max-height: 590px) {
-  .home-screen .home-chart { display: none; }
+  .home-screen .spend-chart { height: 94px; }
   .home-screen { padding-top: 0.4rem; }
 }
-@media (max-height: 430px) {
+@media (max-height: 500px) {
   .home-screen > .home-metrics { display: none; }
 }
 @media (max-width: 1023px) {

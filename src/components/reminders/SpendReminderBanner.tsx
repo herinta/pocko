@@ -10,7 +10,7 @@ export const SpendReminderBanner: React.FC = () => {
   const openLunchReminder = usePockoStore((s) => s.openLunchReminder);
   const addSpend = usePockoStore((s) => s.addSpend);
   const openQuickAddWithDraft = usePockoStore((s) => s.openQuickAddWithDraft);
-  const selectedDay = usePockoStore((s) => s.spendDateRange ? 'today' : s.selectedDay);
+  const selectedDay = usePockoStore((s) => s.spendDateRange || s.selectedDay === 'week' ? 'today' : s.selectedDay);
   const saving = usePockoStore((s) => s.moneySaving);
   const [error, setError] = useState('');
 

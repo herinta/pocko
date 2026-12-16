@@ -50,18 +50,13 @@ export interface LunchReminderRule extends ReminderRuleBase {
 
 export type ReminderRule = SpendReminderRule | LunchReminderRule;
 
-export interface HourlySpendPoint {
-  hourLabel: string;
-  axisTick?: string;
-  amount: number;
-  highlight?: boolean;
-}
+export type SpendPreset = DayPresetId | 'week';
 
 export interface DaySnapshot {
   label: string;
   spentToday: number;
   spendsCount: number;
-  hourlyData: HourlySpendPoint[];
+  range: SpendDateRange;
 }
 
 export interface ReviewTransaction {

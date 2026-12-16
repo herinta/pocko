@@ -6,13 +6,13 @@ import {
   Plus,
   Sun,
 } from 'lucide-react';
-import { useDaySnapshots, useJakartaToday, usePockoStore } from '../../store/usePockoStore';
-import { addCalendarDays, formatExpenseDate } from '../../utils/expenseDate';
+import { useDaySnapshots, usePockoStore } from '../../store/usePockoStore';
+import { formatExpenseDate } from '../../utils/expenseDate';
 import { TransactionHistory } from '../money/TransactionHistory';
 import { SettingsButton } from '../shared/SettingsButton';
 import { PockoLogo } from '../shared/PockoLogo';
 import { formatIDR } from '../../utils/currency';
-import { HourlySpendChart } from './HourlySpendChart';
+import { SpendChart } from './SpendChart';
 import { SpendDatePicker } from './SpendDatePicker';
 
 interface HomeViewProps {
@@ -28,10 +28,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ embedded = false }) => {
   const reviewCount = usePockoStore((s) => s.reviewQueue.length);
   const setAiOpen = usePockoStore((s) => s.setAiOpen);
   const setQuickAddSpendOpen = usePockoStore((s) => s.setQuickAddSpendOpen);
-  const today = useJakartaToday();
-  const day = selectedDay === 'yesterday' ? addCalendarDays(today, -1) : today;
-  const shownRange = range ?? { start: day, end: day };
   const snapshot = daySnapshots.custom ?? daySnapshots[selectedDay];
+  const shownRange = snapshot.range;
   const dateLabel = shownRange.start === shownRange.end
     ? formatExpenseDate(shownRange.start)
     : `${formatExpenseDate(shownRange.start)} – ${formatExpenseDate(shownRange.end)}`;
@@ -109,9 +107,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ embedded = false }) => {
           </div>
         </div>
 
-        {snapshot.spendsCount > 0 && (
-          <div className="home-chart mt-2"><HourlySpendChart data={snapshot.hourlyData} darkMode={darkMode} /></div>
-        )}
+        <div className="home-chart mt-2"><SpendChart key={daySnapshots.today.range.start} data={daySnapshots.bars} /></div>
       </div>
 
       <section aria-label="Expense history" className="pocko-card relative z-10 mt-4 flex min-h-0 flex-1 flex-col p-4 sm:p-5 lg:flex-auto">

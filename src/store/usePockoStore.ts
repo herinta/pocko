@@ -1,3 +1,4 @@
+import { isDailySpend, spendingBars, weekStart } from '../utils/homeSpending';
 import { useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
 import { EMPTY_CHALLENGE, EMPTY_LUNCH_CHALLENGE } from '../data/emptyWorkspace';
@@ -41,6 +42,7 @@ import type {
   ChatMessage,
   DayPresetId,
   DaySnapshot,
+  SpendPreset,
   ExpenseChanges,
   ChallengeDayStatus,
   HabitChallenge,
@@ -64,7 +66,7 @@ import type {
   UpcomingBill,
 } from '../types/pocko';
 import { formatIDR, formatIDRCompact } from '../utils/currency';
-import { addCalendarDays, calendarDayDifference, expenseDate, expenseHour, formatExpenseDate, isCalendarDate, jakartaDate, payCycleStart } from '../utils/expenseDate';
+import { addCalendarDays, calendarDayDifference, expenseDate, formatExpenseDate, isCalendarDate, jakartaDate, payCycleStart } from '../utils/expenseDate';
 
 export type SupabaseStatus = 'connecting' | 'connected' | 'local';
 
@@ -72,7 +74,7 @@ interface PockoState {
   darkMode: boolean;
   activeTab: TabId;
   moneySubView: MoneySubView;
-  selectedDay: DayPresetId;
+  selectedDay: SpendPreset;
   spendDateRange: SpendDateRange | null;
   safeToSpend: number;
   accounts: AccountItem[];
@@ -106,7 +108,7 @@ interface PockoState {
   toggleDarkMode: () => void;
   setActiveTab: (tab: TabId) => void;
   setMoneySubView: (view: MoneySubView) => void;
-  setSelectedDay: (day: DayPresetId) => void;
+  setSelectedDay: (day: SpendPreset) => void;
   setSpendDateRange: (range: SpendDateRange) => void;
   setQuickAddSpendOpen: (open: boolean) => void;
   openQuickAddWithDraft: (draft: Partial<NewSpendInput>) => void;
@@ -192,9 +194,6 @@ export function identifySalaryAccounts(accounts: AccountItem[], settings: Salary
   return { accountId: main?.id, savingsAccountId: savings?.id };
 }
 
-const dayLabels: Record<DayPresetId, string> = {
-  today: 'Today', yesterday: 'Yesterday',
-};
 const categoryColors = new Map([
   ['eating-out', '#F97362'], ['groceries', '#3B82F6'], ['getting-around', '#A855F7'],
   ['coffee', '#F59E0B'], ['shopping', '#EC4899'], ['late-night-food', '#6366F1'],
@@ -203,11 +202,11 @@ const categoryColors = new Map([
 ]);
 const extraColors = ['#0EA5A4', '#8B5CF6', '#E76F51', '#64748B', '#3F8F60'];
 
-type DatedExpense = { entry: ReviewTransaction; date: string; hour?: number };
+type DatedExpense = { entry: ReviewTransaction; date: string };
 function dateExpenses(transactions: ReviewTransaction[]): DatedExpense[] {
   return transactions.flatMap((entry) => {
     const date = expenseDate(entry);
-    return date ? [{ entry, date, hour: expenseHour(entry.dateTime) }] : [];
+    return date ? [{ entry, date }] : [];
   });
 }
 
@@ -232,56 +231,29 @@ function upcomingBillDate(dueOn: string) {
 }
 
 function buildSpendSnapshot(transactions: DatedExpense[], range: SpendDateRange, label: string): DaySnapshot {
-  const days = calendarDayDifference(range.start, range.end) + 1;
-  const totals = new Map<string, number>();
   let spentToday = 0;
   let spendsCount = 0;
-
-  const periodLength = days <= 31 ? 10 : days <= 366 ? 7 : 4;
-  if (days === 1) {
-    for (let hour = 0; hour < 24; hour++) totals.set(`${String(hour).padStart(2, '0')}:00`, 0);
-  } else if (days <= 31) {
-    for (let index = 0; index < days; index++) totals.set(addCalendarDays(range.start, index), 0);
-  }
-  for (const { entry, date, hour } of transactions) {
-    if (date < range.start || date > range.end) continue;
-    const key = days === 1
-      ? hour === undefined ? 'No time' : `${String(hour).padStart(2, '0')}:00`
-      : date.slice(0, periodLength);
-    totals.set(key, (totals.get(key) ?? 0) + entry.amount);
+  for (const { entry, date } of transactions) {
+    if (date < range.start || date > range.end || !isDailySpend(entry)) continue;
     spentToday += entry.amount;
     spendsCount++;
   }
-  const max = Array.from(totals.values()).reduce((peak, amount) => Math.max(peak, amount), 0);
-  const points = Array.from(totals.entries()).sort(([a], [b]) => a.localeCompare(b));
-  const axisStep = Math.ceil(points.length / 4);
-  const monthLabel = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short', year: 'numeric' });
-  return {
-    label, spentToday, spendsCount,
-    hourlyData: points.map(([key, amount], index) => {
-      const hourLabel = days === 1 || periodLength === 4 ? key
-        : periodLength === 10 ? formatExpenseDate(key)
-        : monthLabel.format(new Date(`${key}-01T00:00:00Z`));
-      const axisLabel = periodLength === 10 && days > 1 ? hourLabel.split(' ').slice(0, 2).join(' ') : hourLabel;
-      const showTick = days === 1 ? index < 24 && index % 6 === 0 : index % axisStep === 0;
-      return { amount, hourLabel, axisTick: showTick ? axisLabel : undefined, highlight: amount > 0 && amount === max };
-    }),
-  };
+  return { label, range, spentToday, spendsCount };
 }
 
-function buildDaySnapshots(transactions: DatedExpense[], today: string): Record<DayPresetId, DaySnapshot> {
+function buildDaySnapshots(transactions: DatedExpense[], today: string): Record<SpendPreset, DaySnapshot> {
   const yesterday = addCalendarDays(today, -1);
   return {
-    today: buildSpendSnapshot(transactions, { start: today, end: today }, dayLabels.today),
-    yesterday: buildSpendSnapshot(transactions, { start: yesterday, end: yesterday }, dayLabels.yesterday),
+    today: buildSpendSnapshot(transactions, { start: today, end: today }, 'Today'),
+    yesterday: buildSpendSnapshot(transactions, { start: yesterday, end: yesterday }, 'Yesterday'),
+    week: buildSpendSnapshot(transactions, { start: weekStart(today), end: today }, 'This week'),
   };
 }
 
 function breakdownDateRange(period: 'week' | 'month', today: string) {
   const date = new Date(`${today}T00:00:00Z`);
   if (period === 'week') {
-    const weekday = (date.getUTCDay() + 6) % 7;
-    const start = addCalendarDays(today, -weekday);
+    const start = weekStart(today);
     return { start, previousStart: addCalendarDays(start, -7), previousEnd: addCalendarDays(today, -7) };
   }
   const year = date.getUTCFullYear();
@@ -798,7 +770,7 @@ export const usePockoStore = create<PockoState>((set, get) => {
     }
 
     set((current) => ({
-      selectedDay: current.spendDateRange ? current.selectedDay : input.dayId,
+      selectedDay: current.spendDateRange || current.selectedDay === 'week' ? current.selectedDay : input.dayId,
       reviewQueue: [newTx, ...current.reviewQueue],
       accounts: state.accounts.map((acc) =>
         acc.id === accountId ? { ...acc, balance: nextAccountBalance } : acc
@@ -1267,6 +1239,7 @@ export function useDaySnapshots() {
   const range = usePockoStore((state) => state.spendDateRange);
   return useMemo(() => ({
     ...buildDaySnapshots(transactions, today),
+    bars: spendingBars(transactions, today, range),
     custom: range ? buildSpendSnapshot(transactions, range, 'Date range') : null,
   }), [transactions, today, range]);
 }

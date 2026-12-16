@@ -41,7 +41,7 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
   const [merchant, setMerchant] = useState(draft?.merchant ?? '');
   const [category, setCategory] = useState(draftCategory);
   const [timeSlot, setTimeSlot] = useState<SpendTimeSlot>(draft?.timeSlot ?? 'afternoon');
-  const [dayId, setDayId] = useState<DayPresetId>(draft?.dayId ?? (hasDateRange ? 'today' : selectedDay));
+  const [dayId, setDayId] = useState<DayPresetId>(draft?.dayId ?? (hasDateRange || selectedDay === 'week' ? 'today' : selectedDay));
   const budgets = useMonthlyBudgets(dayId);
   const budgetKeys = new Set(budgets.map((budget) => expenseCategoryKey(budget.category)));
   const selectedBudget = budgets.find((budget) => expenseCategoryKey(budget.category) === expenseCategoryKey(category));
