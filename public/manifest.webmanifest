@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Pocko",
   "short_name": "Pocko",
-  "lang": "id",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

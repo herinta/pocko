@@ -1,3 +1,4 @@
+import { AmountInput } from '../shared/AmountInput';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { usePockoStore } from '../../store/usePockoStore';
@@ -60,8 +61,8 @@ export function AccountForm({ account, onSaved }: AccountFormProps) {
         </div>
         <label className="block">
           Balance (Rp)
-          <input className={fieldClass + ' tabular-nums'} type="number" min={0} step={account && !Number.isInteger(account.balance) ? 'any' : 1}
-            value={balance} onChange={(event) => setBalance(event.target.value)} required />
+          <AmountInput className={fieldClass + ' tabular-nums'} min={0} step={account && !Number.isInteger(account.balance) ? 'any' : 1}
+            value={balance} onValueChange={setBalance} required />
         </label>
         {error && <p role="alert" className="text-rose-700 dark:text-rose-300">{error}</p>}
         <button type="submit"

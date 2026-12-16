@@ -1,8 +1,9 @@
+import { AmountInput } from '../shared/AmountInput';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { CalendarClock, Plus } from 'lucide-react';
 import { defaultSpendAccountId, identifySalaryAccounts, useJakartaToday, usePockoStore } from '../../store/usePockoStore';
-import type { AccountItem } from '../../types/pocko';
+import type { AccountItem, IncomeEntry } from '../../types/pocko';
 import { formatIDR } from '../../utils/currency';
 import { formatExpenseDate } from '../../utils/expenseDate';
 
@@ -19,7 +20,7 @@ function IncomeAccountPicker({ accounts, label, value, onChange }: {
     <label className="block">
       {label}
       <select required className={field} value={value} onChange={(event) => onChange(event.target.value)}>
-        <option className="text-zinc-900" value="">Pilih akun</option>
+        <option className="text-zinc-900" value="">Choose account</option>
         {accounts.map((account) => (
           <option key={account.id} className="text-zinc-900" value={account.id}>
             {account.name} · {account.institution}{account.last4 && ` •• ${account.last4}`}
@@ -30,7 +31,7 @@ function IncomeAccountPicker({ accounts, label, value, onChange }: {
   );
 }
 
-function SalarySettings() {
+export function SalarySettings() {
   const accounts = usePockoStore((state) => state.accounts);
   const settings = usePockoStore((state) => state.salarySettings);
   const setSalaryCredit = usePockoStore((state) => state.setSalaryCredit);
@@ -56,58 +57,58 @@ function SalarySettings() {
     setNotice('');
     try {
       await setSalaryCredit(accountId, savingsAccountId, enabled);
-      setNotice(enabled ? 'Jadwal gaji disimpan.' : 'Gaji otomatis dihentikan.');
+      setNotice(enabled ? 'Salary schedule saved.' : 'Automatic salary paused.');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Jadwal gaji belum bisa disimpan.');
+      setError(failure instanceof Error ? failure.message : 'Could not save salary settings.');
     }
   }
 
   return (
-    <form className="mt-4 rounded-2xl bg-blue-50 p-3 dark:bg-blue-500/10"
+    <form className="pocko-card mt-4 rounded-2xl p-4"
       onSubmit={(event) => { event.preventDefault(); void save(true); }}>
       <fieldset disabled={saving} className="space-y-2.5 text-xs font-bold">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h4 className="flex items-center gap-1.5 text-sm font-extrabold">
-              <CalendarClock aria-hidden="true" className="h-4 w-4 text-blue-600 dark:text-blue-300" /> Gaji otomatis
+              <CalendarClock aria-hidden="true" className="h-4 w-4 text-blue-600 dark:text-blue-300" /> Automatic salary
             </h4>
             <p className="tabular-nums mt-1 font-medium text-zinc-600 dark:text-zinc-300">
-              {settings ? `${formatIDR(settings.monthlyAmount)} · ` : ''}Tanggal 16 WIB
+              {settings ? `${formatIDR(settings.monthlyAmount)} · ` : ''}On the 16th, Jakarta time
             </p>
           </div>
           {configured && (
             <span className="rounded-full bg-emerald-100 px-2 py-1 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-              Aktif
+              Active
             </span>
           )}
         </div>
         {configured && settings?.firstPayday && (
           <p className="tabular-nums font-medium text-zinc-600 dark:text-zinc-300">
-            Mulai {formatExpenseDate(settings.firstPayday)}
+            Starting {formatExpenseDate(settings.firstPayday)}
           </p>
         )}
         {accounts.length < 2 && (
           <p className="font-medium text-zinc-600 dark:text-zinc-300">
-            Tambahkan satu rekening utama dan satu rekening savings untuk membagi gaji.
+            Add a primary account and a savings account to split your salary.
           </p>
         )}
         {accounts.length >= 2 && (
           <>
-            <IncomeAccountPicker accounts={accounts} label={`Rekening utama${mainAmount === undefined ? '' : ` · ${formatIDR(mainAmount)}`}`}
+            <IncomeAccountPicker accounts={accounts} label={`Primary account${mainAmount === undefined ? '' : ` · ${formatIDR(mainAmount)}`}`}
               value={accountId} onChange={(id) => {
                 setAccountChoice(id);
                 if (savingsAccountId === id) setSavingsChoice('');
               }} />
-            <IncomeAccountPicker accounts={eligibleSavings} label={`Rekening savings${savingsAmount === undefined ? '' : ` · ${formatIDR(savingsAmount)}`}`}
+            <IncomeAccountPicker accounts={eligibleSavings} label={`Savings account${savingsAmount === undefined ? '' : ` · ${formatIDR(savingsAmount)}`}`}
               value={savingsAccountId === accountId ? '' : savingsAccountId} onChange={setSavingsChoice} />
             <div className="flex flex-wrap gap-2">
               <button type="submit" className={primary} disabled={!validAccounts || unchanged}>
-                {configured ? 'Simpan rekening' : 'Aktifkan gaji otomatis'}
+                {configured ? 'Save accounts' : 'Enable automatic salary'}
               </button>
               {settings?.enabled && (
                 <button type="button" onClick={() => void save(false)}
                   className="cursor-pointer rounded-full bg-white px-3.5 py-2 text-xs font-bold dark:bg-white/10">
-                  Nonaktifkan
+                  Disable
                 </button>
               )}
             </div>
@@ -120,20 +121,25 @@ function SalarySettings() {
   );
 }
 
-export function IncomePanel({ onAddAccount }: { onAddAccount: () => void }) {
+export function IncomePanel({ onAddAccount, correction, onClose }: {
+  onAddAccount: () => void;
+  correction?: { entry: IncomeEntry; deleting: boolean };
+  onClose?: (message?: string) => void;
+}) {
+  const correctIncome = usePockoStore((state) => state.correctIncome);
   const accounts = usePockoStore((state) => state.accounts);
   const salaryAccountId = usePockoStore((state) => state.salarySettings?.accountId);
   const addIncome = usePockoStore((state) => state.addIncome);
   const saving = usePockoStore((state) => state.moneySaving);
   const today = useJakartaToday();
   const [accountChoice, setAccountChoice] = useState<string>();
-  const [title, setTitle] = useState('');
-  const [amount, setAmount] = useState('');
-  const [receivedOn, setReceivedOn] = useState('');
+  const [title, setTitle] = useState(correction?.entry.title ?? '');
+  const [amount, setAmount] = useState(correction ? String(correction.entry.amount) : '');
+  const [receivedOn, setReceivedOn] = useState(correction?.entry.receivedOn ?? '');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const request = useRef<{ key: string; id: string }>(null);
-  const accountId = accountChoice ?? salaryAccountId ?? defaultSpendAccountId(accounts) ?? '';
+  const accountId = accountChoice ?? correction?.entry.accountId ?? salaryAccountId ?? defaultSpendAccountId(accounts) ?? '';
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -143,14 +149,19 @@ export function IncomePanel({ onAddAccount }: { onAddAccount: () => void }) {
     const key = JSON.stringify(input);
     if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() };
     try {
+      if (correction) {
+        await correctIncome(correction.entry, correction.deleting ? null : input);
+        onClose?.(correction.deleting ? 'Income deleted and balance updated.' : 'Income and balance updated.');
+        return;
+      }
       await addIncome(request.current.id, input);
       request.current = null;
       setTitle('');
       setAmount('');
       setReceivedOn('');
-      setNotice('Pemasukan dicatat dan saldo diperbarui.');
+      setNotice('Income recorded and balance updated.');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Pemasukan belum bisa dicatat.');
+      setError(failure instanceof Error ? failure.message : 'Could not record income.');
     }
   }
 
@@ -158,36 +169,43 @@ export function IncomePanel({ onAddAccount }: { onAddAccount: () => void }) {
     <>
       {accounts.length === 0 ? (
         <div className="mt-4 space-y-2">
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">Tambahkan akun untuk menerima pemasukan.</p>
-          <button type="button" onClick={onAddAccount} className={primary}>Tambah akun</button>
+          <p className="text-sm text-zinc-600 dark:text-zinc-300">Add an account to receive income.</p>
+          <button type="button" onClick={onAddAccount} className={primary}>Add account</button>
         </div>
       ) : (
         <form onSubmit={submit} className="mt-4">
           <fieldset disabled={saving} className="space-y-2.5 text-xs font-bold">
-            <IncomeAccountPicker accounts={accounts} label="Akun tujuan" value={accountId} onChange={setAccountChoice} />
-            <label className="block">Nama pemasukan
+            {correction?.deleting ? (
+              <p>Delete {title} and deduct {formatIDR(correction.entry.amount)} from the account?</p>
+            ) : <>
+            {correction && <h4 className="text-sm font-extrabold">Edit income</h4>}
+            <IncomeAccountPicker accounts={accounts} label="Destination account" value={accountId} onChange={setAccountChoice} />
+            <label className="block">Income name
               <input required maxLength={80} value={title} onChange={(event) => setTitle(event.target.value)}
-                className={field} placeholder="Contoh bonus atau freelance" />
+                className={field} placeholder="e.g. Bonus or freelance work" />
             </label>
             <div className="grid grid-cols-2 gap-2">
-              <label>Nominal (Rp)
-                <input required type="number" min={1} max={Number.MAX_SAFE_INTEGER} step={1} value={amount}
-                  onChange={(event) => setAmount(event.target.value)} className={field + ' tabular-nums'} />
+              <label>Amount (Rp)
+                <AmountInput required min={1} max={Number.MAX_SAFE_INTEGER} step={1} value={amount}
+                  onValueChange={setAmount} className={field + ' tabular-nums'} />
               </label>
-              <label>Tanggal diterima
+              <label>Date received
                 <input required type="date" max={today} value={receivedOn || today}
                   onChange={(event) => setReceivedOn(event.target.value)} className={field + ' tabular-nums'} />
               </label>
             </div>
+            </>}
             {error && <p role="alert" className="text-rose-700 dark:text-rose-300">{error}</p>}
             {notice && <p role="status" className="text-emerald-700 dark:text-emerald-300">{notice}</p>}
             <button type="submit" className={`${primary} flex w-full items-center justify-center gap-1.5`}>
-              <Plus aria-hidden="true" className="h-3.5 w-3.5" /> Catat pemasukan
+              {correction ? correction.deleting ? 'Delete income' : 'Save changes'
+                : <><Plus aria-hidden="true" className="h-3.5 w-3.5" /> Record income</>}
             </button>
+            {correction && <button type="button" className="w-full cursor-pointer py-2" onClick={() => onClose?.()}>Cancel</button>}
           </fieldset>
         </form>
       )}
-      <SalarySettings />
+
     </>
   );
 }

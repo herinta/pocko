@@ -29,6 +29,13 @@ export const ScenicBackdrop: React.FC<ScenicBackdropProps> = ({
         }`}
       />
 
+      {!darkMode && (
+        <svg className="absolute inset-x-0 top-12 h-28 w-full" viewBox="0 0 400 110" fill="white" opacity=".48">
+          <path d="M-10 69c0-9 7-16 17-16a25 25 0 0 1 48-6c12-4 22 3 22 12 7 0 12 4 12 10Z" />
+          <path d="M301 46c0-6 6-12 14-12a17 17 0 0 1 24-9c7-22 42-22 48 4 14-1 21 7 21 17Z" />
+        </svg>
+      )}
+
       {/* Twinkling stars in dark mode */}
       {darkMode && (
         <svg

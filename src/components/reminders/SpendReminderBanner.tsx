@@ -105,7 +105,7 @@ export const SpendReminderBanner: React.FC = () => {
                   {isLunchReminder ? (
                     <button type="button" onClick={openLunchReminder}
                       className="cursor-pointer rounded-full bg-blue-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-blue-700">
-                      Buka Saving Bekal
+                      Open Saving Lunch
                     </button>
                   ) : <>
                   <button
@@ -116,7 +116,7 @@ export const SpendReminderBanner: React.FC = () => {
                   >
                     <Plus className="h-3 w-3 stroke-[2.5]" />
                     <span>
-                      {saving ? 'Menyimpan…' : `Catat ${activeReminder.quickMerchant} (${formatIDRCompact(activeReminder.quickAmount)})`}
+                      {saving ? 'Saving…' : `Log ${activeReminder.quickMerchant} (${formatIDRCompact(activeReminder.quickAmount)})`}
                     </span>
                   </button>
 
@@ -126,7 +126,7 @@ export const SpendReminderBanner: React.FC = () => {
                     className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-zinc-100 px-3 py-1.5 text-[11px] font-bold text-zinc-700 transition hover:bg-zinc-200 dark:bg-white/10 dark:text-zinc-200"
                   >
                     <Pencil className="h-3 w-3" />
-                    <span>Isi nominal lain</span>
+                    <span>Enter another amount</span>
                   </button>
                   </>}
                 </div>

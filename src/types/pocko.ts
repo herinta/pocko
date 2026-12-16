@@ -1,6 +1,6 @@
 export type TabId = 'home' | 'money' | 'review' | 'challenges';
 
-export type MoneySubView = 'overview' | 'breakdown' | 'budget';
+export type MoneySubView = 'overview' | 'breakdown' | 'budget' | 'accounts' | 'transfer' | 'subscriptions' | 'history' | 'income' | 'bills';
 
 export type ReactionType = 'regret' | 'okay' | 'worth_it';
 
@@ -177,6 +177,7 @@ export type ChallengeDayStatus = 'done' | 'missed' | 'upcoming';
 export type SavingHabit = 'coffee' | 'lunch';
 
 export interface ChallengeDay {
+  saving?: number;
   dayLabel: string;
   status: ChallengeDayStatus;
 }
@@ -192,27 +193,6 @@ export interface HabitChallenge {
   days: ChallengeDay[];
   actedToday: boolean;
   lastActionOn?: string;
-}
-
-export interface GoalContribution {
-  id: string;
-  source: string;
-  subtitle: string;
-  amount: number;
-  iconKey: 'coffee' | 'roundup' | 'autosave' | 'deposit';
-}
-
-export interface GoalBucket {
-  id: string;
-  title: string;
-  savedAmount: number;
-  targetAmount: number;
-  status: string;
-  paceNote: string;
-  targetDate: string;
-  autoSaveWeekly: number;
-  roundUpEnabled: boolean;
-  contributions: GoalContribution[];
 }
 
 export interface ProjectionBar {

@@ -1,110 +1,36 @@
-import React, { useState } from 'react';
+import { AmountInput } from '../shared/AmountInput';
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Coffee,
-  Coins,
-  MoreHorizontal,
-  Pencil,
-  Plane,
-  Plus,
-  Repeat,
-  RotateCcw,
-  SlidersHorizontal,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { Check, Coffee, Utensils, Pencil, RotateCcw, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { SettingsButton } from '../shared/SettingsButton';
 import { useJakartaToday, usePockoStore } from '../../store/usePockoStore';
 import { LUNCH_SAVING_AMOUNT } from '../../data/lunchReminder';
-import type { GoalContribution } from '../../types/pocko';
 import { formatIDR } from '../../utils/currency';
-import { AddMoneyModal } from './AddMoneyModal';
 
-interface ChallengesViewProps {
-  embedded?: boolean;
-  mode?: 'both' | 'challenge' | 'goal';
-}
-
-const ContributionIcon: React.FC<{ iconKey: GoalContribution['iconKey'] }> = ({ iconKey }) => {
-  switch (iconKey) {
-    case 'coffee':
-      return (
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-          <Coffee className="h-4 w-4" />
-        </span>
-      );
-    case 'roundup':
-      return (
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-300">
-          <Coins className="h-4 w-4" />
-        </span>
-      );
-    case 'autosave':
-      return (
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-          <Repeat className="h-4 w-4" />
-        </span>
-      );
-    case 'deposit':
-      return (
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300">
-          <Sparkles className="h-4 w-4" />
-        </span>
-      );
-  }
-};
-
-export const ChallengesView: React.FC<ChallengesViewProps> = ({
-  embedded = false,
-  mode = 'both',
-}) => {
-  const mobileSection = usePockoStore((s) => s.challengeSection);
-  const setMobileSection = usePockoStore((s) => s.setChallengeSection);
-  const [addModalOpen, setAddModalOpen] = useState(false);
-  const [goalSettingsOpen, setGoalSettingsOpen] = useState(false);
-  const [goalSettingsError, setGoalSettingsError] = useState('');
+export function ChallengesView({ embedded = false }: { embedded?: boolean }) {
+  const [checkpoint, setCheckpoint] = useState<number>();
+  const correctCheckpoint = usePockoStore((s) => s.correctCheckpoint);
   const [habitModalOpen, setHabitModalOpen] = useState(false);
   const [habitError, setHabitError] = useState('');
   const [actionError, setActionError] = useState('');
   const habit = usePockoStore((s) => s.selectedSavingHabit);
   const setHabit = usePockoStore((s) => s.setSavingHabit);
-  const [showAllContrib, setShowAllContrib] = useState(false);
 
-  const coffeeChallenge = usePockoStore((s) => habit === 'coffee' ? s.coffeeChallenge : s.lunchChallenge);
+  const challenge = usePockoStore((s) => habit === 'coffee' ? s.coffeeChallenge : s.lunchChallenge);
   const recordSavingHabit = usePockoStore((s) => s.recordSavingHabit);
   const resetCoffeeChallenge = usePockoStore((s) => s.resetCoffeeChallenge);
   const updateHabitChallenge = usePockoStore((s) => s.updateHabitChallenge);
-  const goalBucket = usePockoStore((s) => s.goalBucket);
-  const updateGoalSettings = usePockoStore((s) => s.updateGoalSettings);
   const saving = usePockoStore((s) => s.moneySaving);
-  const setActiveTab = usePockoStore((s) => s.setActiveTab);
 
-  // Local editor states initialized when opening modals
-  const [goalTitleInput, setGoalTitleInput] = useState(goalBucket.title);
-  const [goalTargetInput, setGoalTargetInput] = useState(String(goalBucket.targetAmount));
-  const [goalDateInput, setGoalDateInput] = useState(goalBucket.targetDate);
-  const [goalAutoSaveInput, setGoalAutoSaveInput] = useState(String(goalBucket.autoSaveWeekly));
-  const [goalRoundUpInput, setGoalRoundUpInput] = useState(goalBucket.roundUpEnabled);
-
-  const [habitTitleInput, setHabitTitleInput] = useState(coffeeChallenge.title);
-  const [habitSavingInput, setHabitSavingInput] = useState(String(coffeeChallenge.dailySaving));
-
-  const openGoalSettings = () => {
-    setGoalSettingsError('');
-    setGoalTitleInput(goalBucket.title);
-    setGoalTargetInput(goalBucket.title ? String(goalBucket.targetAmount) : '');
-    setGoalDateInput(goalBucket.targetDate);
-    setGoalAutoSaveInput(String(goalBucket.autoSaveWeekly));
-    setGoalRoundUpInput(goalBucket.roundUpEnabled);
-    setGoalSettingsOpen(true);
-  };
+  const [habitTitleInput, setHabitTitleInput] = useState(challenge.title);
+  const [habitSavingInput, setHabitSavingInput] = useState(String(challenge.dailySaving));
 
   const openHabitModal = () => {
     setHabitError('');
-    setHabitTitleInput(coffeeChallenge.title || (habit === 'lunch' ? 'Saving Bekal' : 'Saving Kopi'));
-    setHabitSavingInput(String(coffeeChallenge.dailySaving));
+    setHabitTitleInput(challenge.title || (habit === 'lunch' ? 'Saving Lunch' : 'Saving Coffee'));
+    setHabitSavingInput(String(challenge.dailySaving));
+    setCheckpoint(undefined);
     setHabitModalOpen(true);
   };
 
@@ -114,7 +40,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
       await updateHabitChallenge({ title: habitTitleInput, dailySaving: Number(habitSavingInput), resetCycle, habit });
       setHabitModalOpen(false);
     } catch (error) {
-      setHabitError(error instanceof Error ? error.message : 'Tantangan belum bisa disimpan.');
+      setHabitError(error instanceof Error ? error.message : 'Could not save the challenge.');
     }
   };
 
@@ -123,29 +49,16 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
     try {
       await recordSavingHabit(habit, completed);
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'Tantangan belum bisa dicatat.');
+      setActionError(error instanceof Error ? error.message : 'Could not log this challenge.');
     }
   };
 
-  const actedToday = coffeeChallenge.lastActionOn === useJakartaToday();
-  const cycleComplete = coffeeChallenge.days.every((day) => day.status !== 'upcoming');
-  const progressRatio = coffeeChallenge.days.filter((day) => day.status !== 'upcoming').length / coffeeChallenge.totalDays;
+  const actedToday = challenge.lastActionOn === useJakartaToday();
+  const cycleComplete = challenge.days.every((day) => day.status !== 'upcoming');
+  const progressRatio = challenge.days.filter((day) => day.status !== 'upcoming').length / challenge.totalDays;
   const ringRadius = 56;
   const circumference = 2 * Math.PI * ringRadius;
   const strokeDashoffset = circumference * (1 - progressRatio);
-
-  const goalPct = Math.min(
-    100,
-    Math.round((goalBucket.savedAmount / goalBucket.targetAmount) * 100)
-  );
-  const visibleContributions = showAllContrib
-    ? goalBucket.contributions
-    : goalBucket.contributions.slice(0, 3);
-
-  const showChallengeCard =
-    mode === 'challenge' || (mode === 'both' && (embedded || mobileSection === 'challenge'));
-  const showGoalCard =
-    mode === 'goal' || (mode === 'both' && (embedded || mobileSection === 'goal'));
 
   return (
     <div
@@ -155,88 +68,28 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           : 'mx-auto flex w-full max-w-[430px] flex-col px-4 pt-4 pb-28'
       }
     >
-      {/* Mobile Header */}
       {!embedded && (
         <header className="flex items-center justify-between">
-          <button
-            type="button"
-            aria-label="Back"
-            onClick={() => {
-              if (mobileSection === 'goal') {
-                setMobileSection('challenge');
-              } else {
-                setActiveTab('home');
-              }
-            }}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-zinc-800 shadow-xs dark:bg-white/10 dark:text-zinc-100"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-
-          <h2 className="text-base font-extrabold text-zinc-900 dark:text-white">
-            {mobileSection === 'challenge' ? coffeeChallenge.title || 'Tantangan' : 'Target tabungan'}
-          </h2>
-
-          <button
-            type="button"
-            aria-label="Switch challenge or goal"
-            onClick={() =>
-              setMobileSection(mobileSection === 'challenge' ? 'goal' : 'challenge')
-            }
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-zinc-800 shadow-xs dark:bg-white/10 dark:text-zinc-100"
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </button>
+          <h1 className="text-2xl font-extrabold">Challenges</h1>
+          <SettingsButton />
         </header>
       )}
-
-      {/* Mobile Segmented Switcher between Coffee Challenge & Lisbon Goal */}
-      {!embedded && (
-        <div className="mx-auto mt-3.5 flex w-full max-w-[280px] rounded-full bg-zinc-200/70 p-1 dark:bg-white/8">
-          <button
-            type="button"
-            onClick={() => setMobileSection('challenge')}
-            className={`flex-1 cursor-pointer rounded-full py-1.5 text-xs font-bold transition ${
-              mobileSection === 'challenge'
-                ? 'bg-white text-zinc-900 shadow-xs dark:bg-[#1C2C38] dark:text-white'
-                : 'text-zinc-500 dark:text-zinc-400'
-            }`}
-          >
-            Tantangan
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileSection('goal')}
-            className={`flex-1 cursor-pointer rounded-full py-1.5 text-xs font-bold transition ${
-              mobileSection === 'goal'
-                ? 'bg-white text-zinc-900 shadow-xs dark:bg-[#1C2C38] dark:text-white'
-                : 'text-zinc-500 dark:text-zinc-400'
-            }`}
-          >
-            Target tabungan
-          </button>
-        </div>
-      )}
-
-      {/* Habit Challenge Card */}
-      {showChallengeCard && (
-        <div className="mt-3 flex gap-1.5">
+      <div className="my-3 flex gap-1 rounded-full bg-zinc-200/60 p-1 dark:bg-white/10">
           {(['coffee', 'lunch'] as const).map((item) => (
-            <button key={item} type="button" aria-pressed={item === habit} onClick={() => { setHabit(item); setActionError(''); }}
-              className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold ${item === habit
+            <button key={item} type="button" aria-pressed={item === habit} onClick={() => { setHabit(item); setActionError(''); setCheckpoint(undefined); }}
+              className={`flex-1 cursor-pointer rounded-full px-3 py-2 text-xs font-bold ${item === habit
                 ? 'bg-amber-200 text-amber-950 dark:bg-amber-500/25 dark:text-amber-200' : 'bg-zinc-100 dark:bg-white/10'}`}>
-              {item === 'coffee' ? 'Saving Kopi' : 'Saving Bekal'}
+              {item === 'coffee' ? 'Saving Coffee' : 'Saving Lunch'}
             </button>
           ))}
-        </div>
-      )}
-      {showChallengeCard && !coffeeChallenge.title && (
+      </div>
+      {!challenge.title && (
         <div className="pocko-card mt-4 rounded-[24px] p-4">
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">Belum ada tantangan.</p>
-          <button type="button" onClick={openHabitModal} className="mt-2 cursor-pointer text-sm font-bold text-blue-600 dark:text-blue-300">Buat tantangan</button>
+          <p className="text-sm text-zinc-600 dark:text-zinc-300">No challenge yet.</p>
+          <button type="button" onClick={openHabitModal} className="mt-2 cursor-pointer text-sm font-bold text-blue-600 dark:text-blue-300">Create challenge</button>
         </div>
       )}
-      {showChallengeCard && coffeeChallenge.title && (
+      {challenge.title && (
         <div className={embedded ? 'w-full' : 'mt-4'}>
           <div className="pocko-card flex flex-col items-center rounded-[30px] px-5 py-6 text-center">
             {embedded ? (
@@ -246,11 +99,11 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
                   onClick={openHabitModal}
                   className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-extrabold text-zinc-900 hover:text-blue-600 dark:text-white dark:hover:text-blue-400"
                 >
-                  <span>{coffeeChallenge.title}</span>
+                  <span>{challenge.title}</span>
                   <Pencil className="h-3 w-3 opacity-55" />
                 </button>
                 <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-                  Day {coffeeChallenge.currentDay}/{coffeeChallenge.totalDays}
+                  Day {challenge.currentDay}/{challenge.totalDays}
                 </span>
               </div>
             ) : (
@@ -292,9 +145,11 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
                 />
               </svg>
 
-              {/* Center Coffee Cup Illustration */}
+              {/* Habit icon */}
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <svg className="h-12 w-12" viewBox="0 0 48 48" fill="none">
+                {habit === 'lunch' ? (
+                  <span aria-hidden className="grid h-12 w-12 place-items-center text-3xl">🍱</span>
+                ) : <svg className="h-12 w-12" viewBox="0 0 48 48" fill="none">
                   <path
                     d="M15 17 H33 L30.5 36 C30.3 37.5 29 38.5 27.5 38.5 H20.5 C19 38.5 17.7 37.5 17.5 36 L15 17 Z"
                     fill="#F5ECE1"
@@ -314,9 +169,9 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
                     strokeWidth="1.6"
                     strokeLinecap="round"
                   />
-                </svg>
+                </svg>}
                 <span className="tabular-nums mt-0.5 text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-                  Day {coffeeChallenge.currentDay} | {coffeeChallenge.totalDays}
+                  Day {challenge.currentDay} | {challenge.totalDays}
                 </span>
               </div>
             </div>
@@ -324,7 +179,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
             {/* Kept so far */}
             <div className="mt-2 flex items-baseline gap-1.5">
               <span className="tabular-nums text-xl font-extrabold text-[#15803D] dark:text-emerald-400">
-                {formatIDR(coffeeChallenge.keptSoFar)}
+                {formatIDR(challenge.keptSoFar)}
               </span>
               <span className="text-sm font-semibold text-zinc-600 dark:text-zinc-300">
                 kept so far
@@ -333,8 +188,11 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
 
             {/* 7-day Streak Pills */}
             <div className="mt-5 grid w-full grid-cols-7 gap-1.5">
-              {coffeeChallenge.days.map((d) => (
-                <div key={d.dayLabel} className="flex flex-col items-center gap-1.5">
+              {challenge.days.map((d, index) => (
+                <button key={index} type="button" aria-label={`Day ${index + 1}, ${d.status}`}
+                  aria-expanded={checkpoint === index} disabled={saving || d.status === 'upcoming'}
+                  onClick={() => { setCheckpoint(checkpoint === index ? undefined : index); setActionError(''); }}
+                  className="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl aria-expanded:ring-2 aria-expanded:ring-blue-500 disabled:cursor-default">
                   <div
                     className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition ${
                       d.status === 'done'
@@ -350,18 +208,35 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
                   <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
                     {d.dayLabel}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
+            {checkpoint !== undefined && (
+              <div className="mt-4 flex w-full flex-wrap items-center justify-center gap-2 text-xs font-bold">
+                <span>Day {checkpoint + 1}</span>
+                {(['done', 'missed', 'upcoming'] as const).map((status) => {
+                  if (status === 'upcoming' && checkpoint !== challenge.currentDay - 1) return null;
+                  return <button key={status} type="button" disabled={saving || challenge.days[checkpoint].status === status}
+                    className="cursor-pointer rounded-full bg-blue-600 px-3 py-2 text-white disabled:opacity-40"
+                    onClick={async () => {
+                      setActionError('');
+                      try {
+                        await correctCheckpoint(habit, checkpoint, status);
+                        setCheckpoint(undefined);
+                      } catch (error) {
+                        setActionError(error instanceof Error ? error.message : 'Could not update this day.');
+                      }
+                    }}>
+                    {status === 'done' ? 'Done' : status === 'missed' ? 'Skipped' : 'Undo'}
+                  </button>;
+                })}
+              </div>
+            )}
           </div>
 
-          {/* Insight Box */}
-          <div className="mt-3.5 flex items-start gap-2.5 rounded-2xl bg-[#FDF6E7] px-4 py-3 dark:bg-[#222B24]">
-            <Coffee className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
-            <p className="text-xs font-medium leading-relaxed text-zinc-700 dark:text-zinc-200">
-              {coffeeChallenge.insight}
-            </p>
-          </div>
+          {challenge.days.some((day) => day.status !== 'upcoming') && (
+            <p className="mt-3 text-center text-xs text-zinc-500 dark:text-zinc-300">Tap a recorded day to change it.</p>
+          )}
 
           {/* Challenge Action Buttons */}
           <div className="mt-4 flex flex-col gap-2">
@@ -373,8 +248,8 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
                   onClick={() => void logHabit(true)}
                   className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-zinc-900 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-zinc-800 active:scale-[0.985] dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
                 >
-                  <Coffee className="h-4 w-4" />
-                  <span>{habit === 'lunch' ? 'Aku bawa bekal hari ini' : 'Aku bikin kopi sendiri'}</span>
+                  {habit === 'lunch' ? <Utensils className="h-4 w-4" /> : <Coffee className="h-4 w-4" />}
+                  <span>{habit === 'lunch' ? 'I packed my lunch today' : 'I made my own coffee'}</span>
                 </button>
                 <button
                   type="button"
@@ -388,11 +263,16 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
             ) : (
               <div className="flex items-center justify-between rounded-2xl bg-emerald-50 px-4 py-3 dark:bg-emerald-500/15">
                 <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                  {cycleComplete ? 'Siklus selesai.' : 'Tantangan hari ini sudah dicatat.'}
+                  {cycleComplete ? 'Cycle complete.' : 'Logged for today.'}
                 </span>
                 <button
                   type="button"
-                  onClick={() => resetCoffeeChallenge(habit)}
+                  disabled={saving} onClick={() => {
+                    if (window.confirm('Start a new week and clear these checkpoints?')) {
+                      setCheckpoint(undefined);
+                      void resetCoffeeChallenge(habit).catch(() => setActionError('Could not reset this challenge.'));
+                    }
+                  }}
                   className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-zinc-700 shadow-xs dark:bg-white/10 dark:text-zinc-200"
                 >
                   <RotateCcw className="h-3 w-3" />
@@ -403,265 +283,16 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
             {actionError && <p role="alert" className="mt-3 text-xs text-rose-700 dark:text-rose-300">{actionError}</p>}
           </div>
 
-          {/* Mobile Quick Jump to Lisbon Goal */}
-          {!embedded && goalBucket.title && (
-            <button
-              type="button"
-              onClick={() => setMobileSection('goal')}
-              className="pocko-card mt-4 flex w-full cursor-pointer items-center justify-between rounded-2xl px-4 py-3 text-left transition hover:scale-[1.01]"
-            >
-              <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300">
-                  <Plane className="h-4 w-4" />
-                </span>
-                <div>
-                  <div className="text-xs font-bold text-zinc-900 dark:text-white">
-                    {goalBucket.title}
-                  </div>
-                  <div className="tabular-nums text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                    {formatIDR(goalBucket.savedAmount)} of {formatIDR(goalBucket.targetAmount)} · {goalBucket.status}
-                  </div>
-                </div>
-              </div>
-              <ChevronRight className="h-4 w-4 text-zinc-400" />
-            </button>
-          )}
         </div>
       )}
 
-      {/* Goal Bucket Detail Card (Lisbon in July) */}
-      {showGoalCard && !goalBucket.title && (
-        <div className="pocko-card mt-4 rounded-[24px] p-4">
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">Belum ada target tabungan.</p>
-          <button type="button" onClick={openGoalSettings} className="mt-2 cursor-pointer text-sm font-bold text-blue-600 dark:text-blue-300">Buat target</button>
-        </div>
-      )}
-      {showGoalCard && goalBucket.title && (
-        <div className={embedded ? 'w-full' : 'mt-4'}>
-          <div className="pocko-card flex flex-col rounded-[30px] p-5">
-            {/* Airplane Hero */}
-            <div className="flex flex-col items-center text-center">
-              <div className="flex h-16 w-24 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300">
-                <Plane className="h-9 w-9 -rotate-12 stroke-[1.8]" />
-              </div>
-
-              <h3 className="mt-3 text-[22px] font-extrabold tracking-tight text-zinc-900 dark:text-white">
-                {goalBucket.title}
-              </h3>
-              <p className="tabular-nums mt-0.5 text-sm font-semibold text-zinc-500 dark:text-zinc-400">
-                {formatIDR(goalBucket.savedAmount)} of {formatIDR(goalBucket.targetAmount)}
-              </p>
-
-              {/* Progress Bar */}
-              <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-white/10">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${goalPct}%` }}
-                  transition={{ duration: 0.55, ease: 'easeOut' }}
-                  className="h-full rounded-full bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED]"
-                />
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                <span className="rounded-full bg-[#E2F5EA] px-2.5 py-0.5 text-[11px] font-bold text-[#15803D] dark:bg-emerald-500/20 dark:text-emerald-300">
-                  {goalBucket.status}
-                </span>
-                <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                  {goalBucket.paceNote}
-                </span>
-              </div>
-            </div>
-
-            {/* Recent Contributions */}
-            <div className="mt-6">
-              <div className="mb-2 flex items-center justify-between">
-                <h4 className="text-xs font-extrabold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-                  Recent
-                </h4>
-                {goalBucket.contributions.length > 3 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllContrib((v) => !v)}
-                    className="cursor-pointer text-xs font-bold text-blue-600 dark:text-blue-400"
-                  >
-                    {showAllContrib ? 'Show less' : 'See all'}
-                  </button>
-                )}
-              </div>
-
-              <div className="divide-y divide-zinc-900/6 dark:divide-white/8">
-                {visibleContributions.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between py-3">
-                    <div className="flex items-center gap-3">
-                      <ContributionIcon iconKey={item.iconKey} />
-                      <div>
-                        <div className="text-xs font-bold text-zinc-900 dark:text-white">
-                          {item.source}
-                        </div>
-                        <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                          {item.subtitle}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="tabular-nums text-xs font-extrabold text-[#15803D] dark:text-emerald-400">
-                      +{formatIDR(item.amount)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* + Add Money Row */}
-            <div className="mt-5 flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setAddModalOpen(true)}
-                className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#2563EB] to-[#3B82F6] py-3.5 text-sm font-bold text-white shadow-[0_12px_26px_-8px_rgba(37,99,235,0.5)] transition hover:brightness-105 active:scale-[0.985]"
-              >
-                <Plus className="h-4 w-4 stroke-[2.5]" />
-                <span>Add money</span>
-              </button>
-              <button
-                type="button"
-                aria-label="Goal settings"
-                onClick={openGoalSettings}
-                className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-zinc-100 text-zinc-700 transition hover:bg-zinc-200 dark:bg-white/10 dark:text-zinc-200"
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <AddMoneyModal open={addModalOpen} onClose={() => setAddModalOpen(false)} />
-
-      {/* Goal & Contribution Settings Modal */}
-      <AnimatePresence>
-        {goalSettingsOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 backdrop-blur-xs sm:items-center"
-            onClick={() => { if (!saving) setGoalSettingsOpen(false); }}
-          >
-            <motion.form
-              initial={{ y: 24, opacity: 0, scale: 0.97 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: 16, opacity: 0, scale: 0.97 }}
-              onClick={(e) => e.stopPropagation()}
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setGoalSettingsError('');
-                try {
-                  await updateGoalSettings({
-                    title: goalTitleInput,
-                    targetAmount: Number(goalTargetInput),
-                    targetDate: goalDateInput,
-                    autoSaveWeekly: Number(goalAutoSaveInput),
-                    roundUpEnabled: goalRoundUpInput,
-                  });
-                  setGoalSettingsOpen(false);
-                } catch (error) {
-                  setGoalSettingsError(error instanceof Error ? error.message : 'Could not save goal settings.');
-                }
-              }}
-              className="pocko-card w-full max-w-sm rounded-[28px] p-5"
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
-                  Goal & Auto-save Settings
-                </h3>
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => setGoalSettingsOpen(false)}
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-300"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="mt-4 space-y-3">
-                <div>
-                  <label className="text-[11px] font-bold text-zinc-500">Nama Goal</label>
-                  <input
-                    type="text"
-                    value={goalTitleInput}
-                    onChange={(e) => setGoalTitleInput(e.target.value)}
-                    className="mt-1 w-full rounded-2xl bg-zinc-50 px-3.5 py-2 text-sm font-bold text-zinc-900 outline-none dark:bg-white/5 dark:text-white"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="text-[11px] font-bold text-zinc-500">Target (Rp)</label>
-                    <input
-                      type="number"
-                      min="100000"
-                      step="100000"
-                      value={goalTargetInput}
-                      onChange={(e) => setGoalTargetInput(e.target.value)}
-                      className="tabular-nums mt-1 w-full rounded-2xl bg-zinc-50 px-3.5 py-2 text-sm font-bold text-zinc-900 outline-none dark:bg-white/5 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-zinc-500">Target Date</label>
-                    <input
-                      type="text"
-                      value={goalDateInput}
-                      onChange={(e) => setGoalDateInput(e.target.value)}
-                      className="mt-1 w-full rounded-2xl bg-zinc-50 px-3.5 py-2 text-sm font-bold text-zinc-900 outline-none dark:bg-white/5 dark:text-white"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold text-zinc-500">
-                    Weekly savings plan (Rp)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={goalAutoSaveInput}
-                    onChange={(e) => setGoalAutoSaveInput(e.target.value)}
-                    className="tabular-nums mt-1 w-full rounded-2xl bg-zinc-50 px-3.5 py-2 text-sm font-bold text-zinc-900 outline-none dark:bg-white/5 dark:text-white"
-                  />
-                </div>
-                <label className="flex cursor-pointer items-center justify-between rounded-2xl bg-zinc-50 px-3.5 py-2.5 dark:bg-white/5">
-                  <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
-                    Round-ups otomatis (+Rp5rb / spend)
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={goalRoundUpInput}
-                    onChange={(e) => setGoalRoundUpInput(e.target.checked)}
-                    className="h-4 w-4 accent-blue-600"
-                  />
-                </label>
-              </div>
-
-              {goalSettingsError && <p role="alert" className="mt-3 text-xs text-rose-700 dark:text-rose-300">{goalSettingsError}</p>}
-              <button
-                type="submit"
-                disabled={saving}
-                className="mt-5 w-full cursor-pointer rounded-full bg-blue-600 py-3 text-xs font-bold text-white disabled:opacity-60"
-              >
-                {saving ? 'Saving…' : 'Save goal settings'}
-              </button>
-            </motion.form>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Habit Challenge Customizer Modal */}
-      <AnimatePresence>
+      {createPortal(<AnimatePresence>
         {habitModalOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 backdrop-blur-xs sm:items-center"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-xs sm:items-center"
             onClick={() => setHabitModalOpen(false)}
           >
             <motion.form
@@ -673,11 +304,11 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
                 e.preventDefault();
                 void saveHabit();
               }}
-              className="pocko-card w-full max-w-sm rounded-[28px] p-5"
+              role="dialog" aria-modal="true" aria-label="Challenge settings" className="pocko-card max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-[28px] p-5"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
-                  Customize Habit Challenge
+                  Challenge settings
                 </h3>
                 <button
                   type="button"
@@ -691,7 +322,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {[
                   { title: 'Coffee at home', saving: 25000 },
-                  { title: 'Bawa bekal', saving: LUNCH_SAVING_AMOUNT },
+                  { title: 'Packed lunch', saving: LUNCH_SAVING_AMOUNT },
                   { title: 'No late delivery', saving: 65000 },
                 ].map((preset) => (
                   <button
@@ -710,7 +341,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
 
               <div className="mt-4 space-y-3">
                 <div>
-                  <label className="text-[11px] font-bold text-zinc-500">Nama tantangan</label>
+                  <label className="text-[11px] font-bold text-zinc-500">Challenge name</label>
                   <input
                     type="text"
                     value={habitTitleInput}
@@ -720,14 +351,13 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-zinc-500">
-                    Penghematan per hari (Rp)
+                    Daily savings (Rp)
                   </label>
-                  <input
-                    type="number"
+                  <AmountInput
                     min="5000"
                     step="5000"
                     value={habitSavingInput}
-                    onChange={(e) => setHabitSavingInput(e.target.value)}
+                    onValueChange={setHabitSavingInput}
                     className="tabular-nums mt-1 w-full rounded-2xl bg-zinc-50 px-3.5 py-2 text-sm font-bold text-zinc-900 outline-none dark:bg-white/5 dark:text-white"
                   />
                 </div>
@@ -748,13 +378,13 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
                   onClick={() => void saveHabit(true)}
                   className="cursor-pointer rounded-full bg-amber-500 px-4 py-3 text-xs font-bold text-white"
                 >
-                  New 7-day
+                  New week
                 </button>
               </div>
             </motion.form>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
     </div>
   );
 };

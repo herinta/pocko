@@ -1,14 +1,16 @@
+import { categoryLabel } from '../../data/expenseCategories';
 import React from 'react';
-import { Bell, MessageCircle, Sparkles } from 'lucide-react';
+import { MessageCircle, Sparkles } from 'lucide-react';
 import { useDaySnapshots, usePockoStore } from '../../store/usePockoStore';
 import { formatIDR, formatIDRCompact } from '../../utils/currency';
 import { ChallengesView } from '../challenges/ChallengesView';
 import { HomeView } from '../home/HomeView';
 import { SpendDatePicker } from '../home/SpendDatePicker';
 import { BudgetPage } from '../money/BudgetPage';
-import { MoneyView } from '../money/MoneyView';
+import { MoneyPage, MoneyView } from '../money/MoneyView';
 import { SpendingBreakdown } from '../money/SpendingBreakdown';
 import { ReviewDeckView } from '../review/ReviewDeckView';
+import { SettingsButton } from '../shared/SettingsButton';
 import { DesktopSidebar } from './DesktopSidebar';
 
 export const DesktopBentoDashboard: React.FC = () => {
@@ -18,10 +20,6 @@ export const DesktopBentoDashboard: React.FC = () => {
   const selectedDay = usePockoStore((s) => s.selectedDay);
   const daySnapshots = useDaySnapshots();
   const setAiOpen = usePockoStore((s) => s.setAiOpen);
-  const setRemindersModalOpen = usePockoStore((s) => s.setRemindersModalOpen);
-  const activeReminderCount = usePockoStore(
-    (s) => s.reminderRules.filter((r) => r.enabled).length
-  );
   const coffeeChallenge = usePockoStore((s) => s.coffeeChallenge);
   const reviewedTransactions = usePockoStore((s) => s.reviewedTransactions);
   const reviewCount = usePockoStore((s) => s.reviewQueue.length);
@@ -30,29 +28,29 @@ export const DesktopBentoDashboard: React.FC = () => {
   const tabTitles: Record<typeof activeTab, { title: string; subtitle: string }> = {
     home: {
       title: 'Mindful Money Overview',
-      subtitle: 'Pengeluaran harian, saldo akun, dan transaksi yang menunggu review.',
+      subtitle: 'Daily spending, balances and upcoming bills.',
     },
     money: {
       title: 'Accounts & Spending',
-      subtitle: 'Saldo, budget per kategori, cicilan, dan riwayat pengeluaran.',
+      subtitle: 'Balances, budgets, bills and transaction history.',
     },
     review: {
       title: 'Mindful Spend Review Studio',
       subtitle: 'Swipe or use arrow keys (← Regret, ↓ Okay, → Worth it) to reflect on recent spends.',
     },
     challenges: {
-      title: 'Habit Challenges & Goal Buckets',
-      subtitle: 'Catat penghematan dari kebiasaan harian dan atur target tabungan.',
+      title: 'Saving challenges',
+      subtitle: 'Track your coffee and lunch savings.',
     },
   };
 
   return (
-    <div className="hidden min-h-dvh w-full bg-[#F7F6F2] text-zinc-900 lg:flex dark:bg-[#0B151D] dark:text-white">
+    <div className="hidden min-h-dvh w-full text-zinc-900 lg:flex dark:text-white">
       <DesktopSidebar />
 
-      <main className="flex-1 overflow-y-auto px-7 py-6 xl:px-10">
+      <main className={'min-w-0 flex-1 px-7 py-6 xl:px-10 ' + (activeTab === 'home' ? 'flex h-dvh flex-col' : '')}>
         {/* Top Desktop Bar */}
-        {!showMoneyDetail && <header className="mx-auto flex max-w-[1260px] flex-wrap items-center justify-between gap-4 pb-6">
+        {!showMoneyDetail && <header className="mx-auto flex w-full max-w-[1260px] flex-wrap items-center justify-between gap-4 pb-6">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
               {tabTitles[activeTab].title}
@@ -64,16 +62,6 @@ export const DesktopBentoDashboard: React.FC = () => {
 
           <div className="flex items-center gap-2.5">
             {activeTab === 'home' && <SpendDatePicker snapshots={daySnapshots} desktop />}
-
-            {/* Interactive Reminders Button */}
-            <button
-              type="button"
-              onClick={() => setRemindersModalOpen(true)}
-              className="flex cursor-pointer items-center gap-2 rounded-full border border-amber-500/20 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100 dark:border-amber-400/20 dark:bg-amber-500/15 dark:text-amber-300"
-            >
-              <Bell className="h-3.5 w-3.5" />
-              <span className="tabular-nums">Reminders ({activeReminderCount})</span>
-            </button>
 
             {/* Notification pill echoing lockscreen mockup */}
             {coffeeChallenge.title && <div className="hidden items-center gap-2 rounded-full border border-emerald-600/15 bg-[#E2F5EA] px-3.5 py-1.5 text-xs font-bold text-[#15803D] xl:flex dark:border-emerald-400/20 dark:bg-emerald-500/15 dark:text-emerald-300">
@@ -91,53 +79,26 @@ export const DesktopBentoDashboard: React.FC = () => {
               <MessageCircle className="h-3.5 w-3.5" />
               <span>AI Simulator</span>
             </button>
+            <SettingsButton />
           </div>
         </header>}
 
         {/* Bento Views */}
-        <div className="mx-auto max-w-[1260px]">
+        <div className="mx-auto min-h-0 w-full max-w-[1260px] flex-1">
           {activeTab === 'home' && (
-            <div className="grid grid-cols-12 gap-6">
-              {/* Column 1: Daily spending and history */}
-              <section className="col-span-12 rounded-[32px] border border-zinc-900/6 bg-gradient-to-b from-[#DDF1E5]/75 via-[#F2F7F3] to-white/90 p-5 xl:col-span-4 dark:border-white/8 dark:from-[#122630] dark:via-[#111F29] dark:to-[#13222C]">
+            <div className="desktop-overview grid h-full grid-cols-2 gap-6">
+              <section className="rounded-[32px] border border-zinc-900/6 bg-gradient-to-b from-[#DDF1E5]/75 via-[#F2F7F3] to-white/90 p-5 min-h-0 min-w-0 dark:border-white/8 dark:from-[#122630] dark:via-[#111F29] dark:to-[#13222C]">
                 <HomeView embedded />
               </section>
-
-              {/* Column 2: Accounts + Safe to Spend + Coming Up */}
-              <section className="col-span-12 rounded-[32px] border border-zinc-900/6 bg-gradient-to-b from-[#F8DEC3]/65 via-[#FBF1E6] to-white/90 p-5 xl:col-span-4 dark:border-white/8 dark:from-[#211E2B] dark:via-[#14212B] dark:to-[#13222C]">
+              <section className="rounded-[32px] border border-zinc-900/6 bg-gradient-to-b from-[#F8DEC3]/65 via-[#FBF1E6] to-white/90 p-5 min-h-0 min-w-0 dark:border-white/8 dark:from-[#211E2B] dark:via-[#14212B] dark:to-[#13222C]">
                 <MoneyView embedded />
-              </section>
-
-              {/* Column 3: Review Deck + Habit / Goal Summary */}
-              <section className="col-span-12 flex flex-col gap-6 xl:col-span-4">
-                <div className="rounded-[32px] border border-zinc-900/6 bg-white/60 p-5 dark:border-white/8 dark:bg-[#13222C]/75">
-                  <div className="mb-2 flex items-center justify-between px-1">
-                    <h2 className="text-sm font-extrabold text-zinc-900 dark:text-white">
-                      Quick Spend Review
-                    </h2>
-                    <span className="tabular-nums rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-600 dark:bg-blue-500/15 dark:text-blue-300">
-                      {reviewCount} left
-                    </span>
-                  </div>
-                  <ReviewDeckView embedded />
-                </div>
-
-                {/* Compact Coffee Habit + Lisbon Goal Bridge */}
-                <ChallengesView embedded mode="challenge" />
-              </section>
-
-              {/* Bottom Wide Row: April Spending Breakdown + Lisbon Goal Detail */}
-              <section className="col-span-12 grid grid-cols-12 gap-6">
-                <div className="col-span-6">
-                  <SpendingBreakdown embedded />
-                </div>
-                <div className="col-span-6">
-                  <ChallengesView embedded mode="goal" />
-                </div>
               </section>
             </div>
           )}
 
+          {activeTab === 'money' && moneySubView !== 'overview' && moneySubView !== 'budget' && moneySubView !== 'breakdown' && (
+            <MoneyPage key={moneySubView} view={moneySubView} />
+          )}
           {activeTab === 'money' && moneySubView === 'budget' && (
             <BudgetPage onBack={() => setMoneySubView('overview')} />
           )}
@@ -188,7 +149,7 @@ export const DesktopBentoDashboard: React.FC = () => {
                               {tx.merchant}
                             </div>
                             <div className="text-[11px] text-zinc-500">
-                              {formatIDR(tx.amount)} · {tx.category}
+                              {formatIDR(tx.amount)} · {categoryLabel(tx.category)}
                             </div>
                           </div>
                           <span
@@ -212,13 +173,8 @@ export const DesktopBentoDashboard: React.FC = () => {
           )}
 
           {activeTab === 'challenges' && (
-            <div className="grid grid-cols-12 gap-6">
-              <div className="col-span-6">
-                <ChallengesView embedded mode="challenge" />
-              </div>
-              <div className="col-span-6">
-                <ChallengesView embedded mode="goal" />
-              </div>
+            <div className="mx-auto max-w-lg">
+              <ChallengesView embedded />
             </div>
           )}
         </div>

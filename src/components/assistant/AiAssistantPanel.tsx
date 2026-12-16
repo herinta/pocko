@@ -7,9 +7,9 @@ import { formatIDRCompact } from '../../utils/currency';
 import { PockoLogo } from '../shared/PockoLogo';
 
 const QUICK_PROMPTS = [
-  'Show me the plan',
+  'Show my savings balance',
   'What if I skip coffee?',
-  'Berapa pengeluaran hari ini?',
+  'How much did I spend today?',
 ];
 
 export const AiAssistantPanel: React.FC = () => {
@@ -79,7 +79,7 @@ export const AiAssistantPanel: React.FC = () => {
               <button
                 type="button"
                 aria-label="Simulator info"
-                onClick={() => sendAiMessage('Lihat progres target tabungan')}
+                onClick={() => sendAiMessage('Show my savings balance')}
                 className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-zinc-100 text-zinc-700 transition hover:bg-zinc-200 dark:bg-white/10 dark:text-zinc-200"
               >
                 <MoreHorizontal className="h-4 w-4" />

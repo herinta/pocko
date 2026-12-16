@@ -1,204 +1,155 @@
-import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ArrowDownLeft,
-  ArrowRightLeft,
-  Banknote,
-  CalendarClock,
-  List,
-  Pencil,
-  PiggyBank,
-  PieChart as PieChartIcon,
-  Plus,
-  Repeat,
-  Search,
-  Trash2,
-  Wallet,
-  X,
+  ArrowDownLeft, ArrowRightLeft, Banknote, CalendarClock, ChevronLeft, ChevronRight, List,
+  PiggyBank, PieChart as PieChartIcon, Plus, Repeat, Search, Wallet,
 } from 'lucide-react';
 import { identifySalaryAccounts, totalAccountBalance, useJakartaToday, useMonthlyBudgets, usePockoStore } from '../../store/usePockoStore';
-import type { AccountItem, UpcomingBill } from '../../types/pocko';
+import type { AccountItem } from '../../types/pocko';
 import { formatIDR } from '../../utils/currency';
-import { formatExpenseDate } from '../../utils/expenseDate';
+import { SettingsButton } from '../shared/SettingsButton';
+import { SwipeRow } from '../shared/SwipeRow';
 import { AccountForm } from './AccountForm';
 import { AccountTransferPanel } from './AccountTransferPanel';
 import { IncomePanel } from './IncomePanel';
 import { TransactionHistory } from './TransactionHistory';
+import { ScheduledItems } from './ScheduledItems';
 
-interface MoneyViewProps {
-  embedded?: boolean;
-}
-
-type ShortcutModalType = 'subscriptions' | 'account_form' | 'add_bill' | 'bill_date'
-  | 'transfer' | 'transaction_history' | 'income' | null;
-const billMonthFormat = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', month: 'long', year: 'numeric' });
-
-function AccountPicker({ accounts, value, onChange }: {
-  accounts: AccountItem[];
-  value: string;
-  onChange: (id: string) => void;
-}) {
-  return (
-    <label className="block text-[11px] font-bold text-zinc-500">
-      Payment account
-      <select value={value} onChange={(event) => onChange(event.target.value)}
-        className="mt-1 w-full rounded-xl bg-zinc-50 px-3 py-2.5 text-sm text-zinc-900 dark:bg-white/5 dark:text-white">
-        <option value="" className="text-zinc-900">No account</option>
-        {accounts.map((account) => (
-          <option key={account.id} value={account.id} className="text-zinc-900">
-            {account.name} · {account.institution}{account.last4 && ` •• ${account.last4}`}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
-  const titleId = React.useId();
-  const dialogRef = React.useRef<HTMLDivElement>(null);
+function AccountList({ preview = false, query = '' }: { preview?: boolean; query?: string }) {
   const accounts = usePockoStore((s) => s.accounts);
   const salarySettings = usePockoStore((s) => s.salarySettings);
   const salaryAccounts = identifySalaryAccounts(accounts, salarySettings);
-  const saving = usePockoStore((s) => s.moneySaving);
-  const transactionCount = usePockoStore((s) => s.reviewedTransactions.length + s.reviewQueue.length + s.incomeEntries.length);
-  const budgets = useMonthlyBudgets();
-  const today = useJakartaToday();
-  const totalBalance = totalAccountBalance(accounts);
-  const upcomingBills = usePockoStore((s) => s.upcomingBills);
-  const addUpcomingBill = usePockoStore((s) => s.addUpcomingBill);
-  const updateUpcomingBillDate = usePockoStore((s) => s.updateUpcomingBillDate);
-  const removeUpcomingBill = usePockoStore((s) => s.removeUpcomingBill);
-  const subscriptions = usePockoStore((s) => s.subscriptions);
-  const toggleSubscription = usePockoStore((s) => s.toggleSubscription);
-  const addSubscription = usePockoStore((s) => s.addSubscription);
   const setMoneySubView = usePockoStore((s) => s.setMoneySubView);
+  const [editing, setEditing] = useState<AccountItem | 'new'>();
+  const matches = accounts.filter((account) =>
+    [account.name, account.institution, account.last4].some((text) => text.toLowerCase().includes(query.trim().toLowerCase()))
+  );
+  const preferred = [salaryAccounts.accountId, salaryAccounts.savingsAccountId];
+  const visible = preview ? matches.sort((a, b) => Number(preferred.includes(b.id)) - Number(preferred.includes(a.id))).slice(0, 2) : matches;
 
-  const [activeModal, setActiveModal] = useState<ShortcutModalType>(null);
-  const [editingAccount, setEditingAccount] = useState<AccountItem>();
-  const [formError, setFormError] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-
-  // Form states for modal inputs
-  const [newBillTitle, setNewBillTitle] = useState('');
-  const [newBillAmount, setNewBillAmount] = useState('');
-  const [newBillDue, setNewBillDue] = useState('');
-  const [billAccount, setBillAccount] = useState('');
-  const [billMonth, setBillMonth] = useState('');
-  const [editingBill, setEditingBill] = useState<UpcomingBill>();
-  const [editedBillDate, setEditedBillDate] = useState('');
-  const [newSubName, setNewSubName] = useState('');
-  const [newSubAmount, setNewSubAmount] = useState('');
-  const [newSubCadence, setNewSubCadence] = useState('');
-  const [subAccount, setSubAccount] = useState('');
-
-  React.useEffect(() => {
-    if (!activeModal) return;
-    const trigger = document.activeElement;
-    const dialog = dialogRef.current;
-    dialog?.querySelector<HTMLElement>('input, button')?.focus();
-    return () => {
-      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
-    };
-  }, [activeModal]);
-
-  const activeSubs = subscriptions.filter((s) => s.active);
-  const query = searchOpen ? searchQuery.trim().toLowerCase() : '';
-  const filteredAccounts = accounts.filter((a) =>
-    [a.name, a.institution, a.last4].some((field) => field.toLowerCase().includes(query))
+  if (editing) return (
+    <>
+      <button type="button" className="cursor-pointer text-xs font-bold text-blue-600" onClick={() => setEditing(undefined)}>Cancel</button>
+      <AccountForm account={editing === 'new' ? undefined : editing} onSaved={() => setEditing(undefined)} />
+    </>
   );
 
-  const billMonths = [...new Set(upcomingBills.flatMap((bill) => bill.dueOn ? [bill.dueOn.slice(0, 7)] : []))].sort();
-  const selectedBillMonth = billMonths.includes(billMonth) ? billMonth : '';
-  const filteredBills = upcomingBills
-    .filter((bill) => bill.title.toLowerCase().includes(query) &&
-      (!selectedBillMonth || bill.dueOn?.startsWith(selectedBillMonth)))
-    .sort((a, b) => (a.dueOn ?? '9999-12-31').localeCompare(b.dueOn ?? '9999-12-31'));
+  return (
+    <>
+      {!preview && <div className="mb-3 flex gap-2 text-xs font-bold">
+        <button type="button" onClick={() => setMoneySubView('transfer')}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-zinc-100 px-4 py-2 dark:bg-white/10">
+          <ArrowRightLeft aria-hidden className="h-4 w-4" /> Transfer
+        </button>
+        <button type="button" onClick={() => setEditing('new')}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-blue-600 px-4 py-2 text-white">
+          <Plus aria-hidden className="h-4 w-4" /> Add account
+        </button>
+      </div>}
+      <div className="divide-y divide-zinc-900/6 dark:divide-white/8">
+        {visible.length === 0 && <p className="py-2 text-xs text-zinc-500">{query ? 'No matching accounts.' : 'No accounts yet.'}</p>}
+        {visible.map((acc) => (
+          <SwipeRow key={acc.id} label={acc.name} onEdit={() => setEditing(acc)}>
+            <div className="flex items-center justify-between gap-2 py-2.5">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#13293D] text-sm font-extrabold text-white shadow-xs">
+                  {acc.accountType === 'e_wallet' ? <Wallet aria-hidden="true" className="h-4 w-4" /> : acc.institution.charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0 wrap-anywhere">
+                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-bold text-zinc-900 dark:text-white">
+                    {acc.name}
+                    {acc.id === salaryAccounts.accountId && (
+                      <span role="img" aria-label="Salary account" title="Salary account"
+                        className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200">
+                        <Banknote aria-hidden="true" className="h-3 w-3" />
+                      </span>
+                    )}
+                    {acc.id === salaryAccounts.savingsAccountId && (
+                      <span role="img" aria-label="Savings account" title="Savings account"
+                        className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
+                        <PiggyBank aria-hidden="true" className="h-3 w-3" />
+                      </span>
+                    )}
+                  </div>
+                  <div className="tabular-nums text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                    {acc.institution}{acc.last4 && ` •• ${acc.last4}`}
+                  </div>
+                </div>
+              </div>
+              <div className="tabular-nums shrink-0 text-sm font-extrabold text-zinc-900 dark:text-white">
+                {formatIDR(acc.balance)}
+              </div>
+            </div>
+          </SwipeRow>
+        ))}
+      </div>
+    </>
+  );
+}
 
-  const openModal = (modal: ShortcutModalType) => {
-    setFormError('');
-    setActiveModal(modal);
-  };
+const titles = {
+  accounts: 'All accounts', subscriptions: 'Subscriptions', income: 'Income',
+  transfer: 'Transfer between accounts', history: 'Transaction history', bills: 'Upcoming Bills',
+};
 
-  const editAccount = (account?: AccountItem) => {
-    setEditingAccount(account);
-    openModal('account_form');
-  };
+export function MoneyPage({ view }: { view: keyof typeof titles }) {
+  const go = usePockoStore((s) => s.setMoneySubView);
+  return (
+    <main className="mx-auto w-full max-w-xl px-4 pt-5 pb-36">
+      <header className="mb-5 flex items-center gap-3">
+        <button type="button" onClick={() => go(view === 'transfer' ? 'accounts' : 'overview')} aria-label="Back"
+          className="pocko-card grid h-9 w-9 cursor-pointer place-items-center rounded-full"><ChevronLeft className="h-5 w-5" /></button>
+        <h1 className="text-xl font-extrabold">{titles[view]}</h1>
+      </header>
+      <section className="pocko-card rounded-[24px] p-4 sm:p-5">
+        {view === 'accounts' && <AccountList />}
+        {view === 'history' && <TransactionHistory />}
+        {view === 'income' && <IncomePanel onAddAccount={() => go('accounts')} />}
+        {view === 'transfer' && <AccountTransferPanel onAddAccount={() => go('accounts')} />}
+        {(view === 'bills' || view === 'subscriptions') && <ScheduledItems key={view} bills={view === 'bills'} />}
+      </section>
+    </main>
+  );
+}
 
-  const saveChange = async (action: () => Promise<void>) => {
-    setFormError('');
-    try {
-      await action();
-      return true;
-    } catch (failure) {
-      setFormError(failure instanceof Error ? failure.message : 'Could not save changes.');
-      return false;
-    }
-  };
+const monthFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' });
 
-  const handleAddBill = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!await saveChange(() => addUpcomingBill({
-      title: newBillTitle, amount: Number(newBillAmount), dueOn: newBillDue,
-      accountId: billAccount || undefined,
-    }))) return;
-    setNewBillTitle('');
-    setNewBillAmount('');
-    if (selectedBillMonth) setBillMonth(newBillDue.slice(0, 7));
-    setNewBillDue('');
-    setBillAccount('');
-    openModal(null);
-  };
-
-  const editBillDate = (bill: UpcomingBill) => {
-    setEditingBill(bill);
-    setEditedBillDate(bill.dueOn ?? '');
-    openModal('bill_date');
-  };
-
-  const handleBillDate = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!editingBill || !await saveChange(() => updateUpcomingBillDate(editingBill.id, editedBillDate))) return;
-    if (selectedBillMonth) setBillMonth(editedBillDate.slice(0, 7));
-    openModal(null);
-  };
-
-  const handleAddSubscription = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!await saveChange(() => addSubscription({
-      name: newSubName, amount: Number(newSubAmount), cadence: newSubCadence,
-      accountId: subAccount || undefined,
-    }))) return;
-    setNewSubName('');
-    setNewSubAmount('');
-    setNewSubCadence('');
-    setSubAccount('');
-  };
+export function MoneyView({ embedded = false }: { embedded?: boolean }) {
+  const accounts = usePockoStore((s) => s.accounts);
+  const transactionCount = usePockoStore((s) => s.reviewedTransactions.length + s.reviewQueue.length + s.incomeEntries.length + s.accountTransfers.length);
+  const budgets = useMonthlyBudgets();
+  const today = useJakartaToday();
+  const monthLabel = monthFormat.format(new Date(today));
+  const monthTotal = usePockoStore((s) => s.upcomingBills.reduce((sum, bill) =>
+    bill.dueOn?.startsWith(today.slice(0, 7)) ? sum + bill.amount : sum, 0));
+  const totalBalance = totalAccountBalance(accounts);
+  const activeSubs = usePockoStore((s) => s.subscriptions).filter((sub) => sub.active);
+  const setMoneySubView = usePockoStore((s) => s.setMoneySubView);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const greenIcon = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300';
   const blueIcon = 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300';
   const shortcuts = [
     {
       title: 'Subscriptions', description: `${activeSubs.length} active`, Icon: Repeat,
-      iconClass: greenIcon, onClick: () => openModal('subscriptions'),
+      iconClass: greenIcon, onClick: () => setMoneySubView('subscriptions'),
     },
     {
-      title: 'Budget bulanan', description: budgets.length ? `${budgets.length} kategori siklus ini` : 'Atur batas per kategori',
+      title: 'Monthly budget', description: budgets.length ? `${budgets.length} categories this cycle` : 'Set category limits',
       Icon: Wallet, iconClass: greenIcon, onClick: () => setMoneySubView('budget'),
     },
     {
-      title: 'Riwayat transaksi', description: `${transactionCount} transaksi`, Icon: List,
-      iconClass: blueIcon, onClick: () => openModal('transaction_history'),
+      title: 'Transaction history', description: `${transactionCount} ${transactionCount === 1 ? 'transaction' : 'transactions'}`, Icon: List,
+      iconClass: blueIcon, onClick: () => setMoneySubView('history'),
     },
     {
-      title: 'Pemasukan', description: 'Catat pemasukan dan atur gaji otomatis',
-      Icon: ArrowDownLeft, iconClass: greenIcon, onClick: () => openModal('income'),
+      title: 'Income', description: 'Record money received',
+      Icon: ArrowDownLeft, iconClass: greenIcon, onClick: () => setMoneySubView('income'),
     },
   ];
   return (
-    <div className={embedded ? 'w-full' : 'mx-auto flex w-full max-w-[430px] flex-col px-4 pt-4 pb-28'}>
+    <div className={embedded ? 'money-panel min-w-0 w-full' : 'mx-auto flex w-full max-w-[430px] flex-col px-4 pt-4 pb-28'}>
       {/* Mobile Header */}
       {!embedded && (
         <header className="relative z-10 flex items-center justify-between">
@@ -208,7 +159,7 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              aria-label="Search accounts and bills"
+              aria-label="Search accounts"
               onClick={() => setSearchOpen((v) => !v)}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/80 text-zinc-800 shadow-xs backdrop-blur-md transition hover:bg-white dark:bg-white/10 dark:text-zinc-100"
             >
@@ -222,6 +173,7 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
             >
               <PieChartIcon className="h-4 w-4" />
             </button>
+            <SettingsButton />
           </div>
         </header>
       )}
@@ -239,7 +191,7 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter accounts and bills…"
+              placeholder="Search accounts…"
               className="w-full rounded-2xl border border-zinc-900/10 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none focus:border-blue-500 dark:border-white/10 dark:bg-[#15222C] dark:text-white"
             />
           </motion.div>
@@ -249,7 +201,7 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
       {/* Hero Total Balance */}
       <div className={`relative z-10 flex flex-col items-center text-center ${embedded ? 'pt-1' : 'mt-4'}`}>
         <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
-          Across {accounts.length} accounts
+          Across {accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}
         </span>
         <div className="tabular-nums mt-0.5 text-[34px] font-extrabold leading-none tracking-tight text-zinc-900 sm:text-[38px] dark:text-white">
           {formatIDR(totalBalance)}
@@ -260,62 +212,26 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
       <div className="pocko-card relative z-10 mt-5 rounded-[28px] p-4">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-extrabold">Accounts</h2>
-          <div className="flex flex-wrap justify-end gap-1.5">
-            <button type="button" onClick={() => openModal('transfer')}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-bold dark:bg-white/8">
-              <ArrowRightLeft aria-hidden="true" className="h-3.5 w-3.5" /> Transfer
-            </button>
-            <button type="button" onClick={() => editAccount()}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
-              <Plus className="h-3.5 w-3.5" /> Add account
-            </button>
-          </div>
+          <button type="button" onClick={() => setMoneySubView('accounts')} className="cursor-pointer text-xs font-bold text-blue-600 dark:text-blue-300">
+            View all accounts
+          </button>
         </div>
-        <div className="divide-y divide-zinc-900/6 dark:divide-white/8">
-          {filteredAccounts.length === 0 && <p className="py-2 text-xs text-zinc-500">{query ? 'No matching accounts.' : 'No accounts yet.'}</p>}
-          {filteredAccounts.map((acc) => (
-            <button
-              key={acc.id}
-              type="button"
-              aria-label={`Edit ${acc.name}`}
-              onClick={() => editAccount(acc)}
-              className="flex w-full cursor-pointer items-center justify-between py-2.5 text-left transition first:pt-1 hover:opacity-80"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#13293D] text-sm font-extrabold text-white shadow-xs">
-                  {acc.accountType === 'e_wallet' ? <Wallet aria-hidden="true" className="h-4 w-4" /> : acc.institution.charAt(0).toUpperCase()}
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-bold text-zinc-900 dark:text-white">
-                    {acc.name}
-                    {acc.id === salaryAccounts.accountId && (
-                      <span role="img" aria-label="Rekening gaji" title="Rekening gaji"
-                        className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200">
-                        <Banknote aria-hidden="true" className="h-3 w-3" />
-                      </span>
-                    )}
-                    {acc.id === salaryAccounts.savingsAccountId && (
-                      <span role="img" aria-label="Rekening savings" title="Rekening savings"
-                        className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
-                        <PiggyBank aria-hidden="true" className="h-3 w-3" />
-                      </span>
-                    )}
-                  </div>
-                  <div className="tabular-nums text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                    {acc.institution}{acc.last4 && ` •• ${acc.last4}`}
-                  </div>
-                </div>
-              </div>
-              <div className="tabular-nums text-sm font-extrabold text-zinc-900 dark:text-white">
-                {formatIDR(acc.balance)}
-              </div>
-            </button>
-          ))}
-        </div>
-
+        <AccountList preview query={searchOpen ? searchQuery : ''} />
       </div>
 
-      <section aria-label="Menu Money" className="relative z-10 mt-3.5 grid grid-cols-2 gap-2.5">
+      <button type="button" onClick={() => setMoneySubView('bills')}
+        className="pocko-card relative z-10 mt-3.5 flex w-full cursor-pointer items-center gap-3 rounded-[22px] p-4 text-left">
+        <span className="grid h-10 w-10 place-items-center rounded-2xl bg-amber-100 text-amber-800">
+          <CalendarClock aria-hidden className="h-5 w-5" />
+        </span>
+        <span className="flex-1">
+          <span className="block text-xs font-semibold text-zinc-500 dark:text-zinc-300">Upcoming Bills · {monthLabel}</span>
+          <span className="tabular-nums text-lg font-extrabold">{formatIDR(monthTotal)}</span>
+        </span>
+        <ChevronRight aria-hidden className="h-4 w-4 text-zinc-400" />
+      </button>
+
+      <section aria-label="Money menu" className="relative z-10 mt-3.5 grid grid-cols-2 gap-2.5">
         {shortcuts.map(({ title, description, Icon, iconClass, onClick }) => (
           <button key={title} type="button" onClick={onClick}
             className="pocko-card flex min-w-0 cursor-pointer flex-col items-start rounded-2xl p-3 text-left transition hover:-translate-y-0.5 active:scale-[0.98]">
@@ -328,289 +244,6 @@ export const MoneyView: React.FC<MoneyViewProps> = ({ embedded = false }) => {
         ))}
       </section>
 
-      {/* Coming up */}
-      <div className="relative z-10 mt-5">
-        <div className="mb-2 flex items-center justify-between px-1">
-          <h2 className="text-sm font-extrabold text-zinc-900 dark:text-white">Upcoming Bills</h2>
-          <button
-            type="button"
-            onClick={() => openModal('add_bill')}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-bold text-blue-600 shadow-xs transition hover:bg-white dark:bg-white/10 dark:text-blue-300"
-          >
-            <Plus className="h-3 w-3" />
-            Add bill
-          </button>
-        </div>
-        {billMonths.length > 0 && (
-          <label className="mb-2 flex items-center gap-2 px-1 text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-            Bulan jatuh tempo
-            <select value={selectedBillMonth} onChange={(event) => setBillMonth(event.target.value)}
-              className="rounded-full border border-zinc-900/8 bg-white px-2.5 py-1 text-xs text-zinc-900 dark:border-white/10 dark:bg-[#15222C] dark:text-white">
-              <option value="">Semua bulan</option>
-              {billMonths.map((month) => (
-                <option key={month} value={month}>{billMonthFormat.format(new Date(`${month}-01T00:00:00Z`))}</option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        <div className="pocko-card divide-y divide-zinc-900/6 overflow-hidden rounded-[24px] dark:divide-white/8">
-          {filteredBills.length === 0 && <p className="p-4 text-xs text-zinc-500">{query || selectedBillMonth ? 'Tidak ada tagihan yang cocok.' : 'Belum ada tagihan.'}</p>}
-          {filteredBills.map((bill) => (
-            <div key={bill.id} className="flex items-center justify-between px-4 py-3.5">
-              <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-                  <CalendarClock className="h-4 w-4" />
-                </span>
-                <div>
-                  <div className="text-xs font-bold text-zinc-900 dark:text-white">
-                    {bill.title}
-                  </div>
-                  <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                    {bill.dueOn ? <time dateTime={bill.dueOn}>{formatExpenseDate(bill.dueOn)}</time> : bill.dueLabel}
-                    {' · '}{accounts.find((account) => account.id === bill.accountId)?.name ?? bill.accountName}
-                    {bill.dueOn && bill.dueOn < today && <span className="block text-rose-700 dark:text-rose-300">Lewat jatuh tempo</span>}
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="tabular-nums text-xs font-extrabold text-zinc-900 dark:text-white">
-                  {formatIDR(-bill.amount)}
-                </span>
-                <button type="button" aria-label={`Ubah tanggal ${bill.title}`} disabled={saving}
-                  onClick={() => editBillDate(bill)}
-                  className="cursor-pointer rounded-full p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-blue-600 dark:hover:bg-white/10">
-                  <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Remove ${bill.title}`}
-                  disabled={saving}
-                  onClick={() => void saveChange(() => removeUpcomingBill(bill.id))}
-                  className="cursor-pointer rounded-full p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-rose-500 dark:hover:bg-white/10"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-        {!activeModal && formError && <p role="alert" className="mt-2 text-xs text-rose-700 dark:text-rose-300">{formError}</p>}
-      </div>
-
-      {createPortal(<AnimatePresence>
-        {activeModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 backdrop-blur-xs sm:items-center"
-            onClick={() => { if (!saving) openModal(null); }}
-          >
-            <motion.div
-              initial={{ y: 24, opacity: 0, scale: 0.97 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: 16, opacity: 0, scale: 0.97 }}
-              onClick={(e) => e.stopPropagation()}
-              role="dialog"
-              ref={dialogRef}
-              aria-modal="true"
-              aria-labelledby={titleId}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && !saving) openModal(null);
-                if (event.key !== 'Tab') return;
-                const controls = event.currentTarget.querySelectorAll<HTMLElement>(
-                  'button:enabled, input:enabled, select:enabled, textarea:enabled'
-                );
-                const first = controls[0];
-                const last = controls[controls.length - 1];
-                if (event.shiftKey && document.activeElement === first) {
-                  event.preventDefault();
-                  last?.focus();
-                } else if (!event.shiftKey && document.activeElement === last) {
-                  event.preventDefault();
-                  first?.focus();
-                }
-              }}
-              className="pocko-card max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-[28px] p-5"
-            >
-              <div className="flex items-center justify-between">
-                <h3 id={titleId} className="text-base font-extrabold text-zinc-900 dark:text-white">
-                  {activeModal === 'subscriptions' && 'Recurring Subscriptions'}
-                  {activeModal === 'account_form' && (editingAccount ? 'Edit account' : 'Add account')}
-                  {activeModal === 'add_bill' && 'Add Upcoming Bill'}
-                  {activeModal === 'bill_date' && 'Ubah tanggal tagihan'}
-                  {activeModal === 'transfer' && 'Transfer antar akun'}
-                  {activeModal === 'transaction_history' && 'Riwayat transaksi'}
-                  {activeModal === 'income' && 'Pemasukan'}
-                </h3>
-                <button
-                  type="button"
-                  aria-label="Close"
-                  disabled={saving}
-                  onClick={() => openModal(null)}
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-300"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              {formError && <p role="alert" className="mt-3 text-xs text-rose-700 dark:text-rose-300">{formError}</p>}
-
-              {activeModal === 'account_form' && (
-                <AccountForm key={editingAccount?.id ?? 'new'} account={editingAccount} onSaved={() => openModal(null)} />
-              )}
-              {activeModal === 'transfer' && <AccountTransferPanel onAddAccount={() => editAccount()} />}
-              {activeModal === 'transaction_history' && <TransactionHistory />}
-              {activeModal === 'income' && <IncomePanel onAddAccount={() => editAccount()} />}
-
-              {activeModal === 'subscriptions' && (
-                <div className="mt-4 space-y-2.5">
-                  {subscriptions.map((sub) => (
-                    <div
-                      key={sub.id}
-                      className="flex items-center justify-between rounded-2xl bg-zinc-50 px-3.5 py-3 dark:bg-white/5"
-                    >
-                      <div>
-                        <div className={`text-sm font-bold ${sub.active ? 'text-zinc-900 dark:text-white' : 'text-zinc-400 line-through'}`}>
-                          {sub.name}
-                        </div>
-                        <div className="text-[11px] text-zinc-500">
-                          {sub.cadence}
-                          {sub.accountId && accounts.some((account) => account.id === sub.accountId) &&
-                            ` · ${accounts.find((account) => account.id === sub.accountId)?.name}`}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="tabular-nums text-sm font-bold text-zinc-900 dark:text-white">
-                          {formatIDR(sub.amount)}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={saving}
-                          onClick={() => void saveChange(() => toggleSubscription(sub.id))}
-                          className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                            sub.active
-                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
-                              : 'bg-zinc-200 text-zinc-600 dark:bg-white/10 dark:text-zinc-400'
-                          }`}
-                        >
-                          {sub.active ? 'Active' : 'Paused'}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-
-                  <form
-                    onSubmit={handleAddSubscription}
-                    className="mt-3 space-y-2 rounded-2xl border border-zinc-900/8 p-3 dark:border-white/10"
-                  >
-                    <div className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-                      + Add subscription
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <input
-                        type="text"
-                        value={newSubName}
-                        aria-label="Subscription name"
-                        required
-                        onChange={(e) => setNewSubName(e.target.value)}
-                        placeholder="e.g. YouTube Premium"
-                        className="min-w-0 flex-1 rounded-xl bg-zinc-50 px-3 py-2 text-xs font-medium text-zinc-900 outline-none dark:bg-white/5 dark:text-white"
-                      />
-                      <input
-                        type="number"
-                        min="1"
-                        step="1"
-                        aria-label="Subscription amount (Rp)"
-                        required
-                        value={newSubAmount}
-                        onChange={(e) => setNewSubAmount(e.target.value)}
-                        placeholder="Rp"
-                        className="tabular-nums w-24 rounded-xl bg-zinc-50 px-3 py-2 text-xs font-bold text-zinc-900 outline-none dark:bg-white/5 dark:text-white"
-                      />
-                    </div>
-                    <label className="block text-[11px] font-bold text-zinc-500">
-                      Billing schedule
-                      <input value={newSubCadence} onChange={(event) => setNewSubCadence(event.target.value)}
-                        required placeholder="e.g. Monthly · 14th"
-                        className="mt-1 w-full rounded-xl bg-zinc-50 px-3 py-2.5 text-sm text-zinc-900 dark:bg-white/5 dark:text-white" />
-                    </label>
-                    <AccountPicker accounts={accounts} value={subAccount} onChange={setSubAccount} />
-                    <button type="submit" disabled={saving} className="w-full cursor-pointer rounded-full bg-blue-600 py-2.5 text-xs font-bold text-white disabled:opacity-60">
-                      {saving ? 'Saving…' : 'Add subscription'}
-                    </button>
-                  </form>
-                </div>
-              )}
-
-              {activeModal === 'add_bill' && (
-                <form onSubmit={handleAddBill} className="mt-4 space-y-3">
-                  <div>
-                    <label htmlFor={`${titleId}-bill-name`} className="text-[11px] font-bold text-zinc-500">Nama tagihan</label>
-                    <input
-                      id={`${titleId}-bill-name`}
-                      type="text"
-                      required
-                      value={newBillTitle}
-                      onChange={(e) => setNewBillTitle(e.target.value)}
-                      placeholder="e.g. Listrik PLN, Cicilan Motor"
-                      className="mt-1 w-full rounded-2xl bg-zinc-50 px-3.5 py-2.5 text-sm font-medium text-zinc-900 outline-none dark:bg-white/5 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor={`${titleId}-bill-amount`} className="text-[11px] font-bold text-zinc-500">Nominal (Rp)</label>
-                    <input
-                      id={`${titleId}-bill-amount`}
-                      type="number"
-                      min="1"
-                      step="1"
-                      required
-                      value={newBillAmount}
-                      onChange={(e) => setNewBillAmount(e.target.value)}
-                      placeholder="450000"
-                      className="tabular-nums mt-1 w-full rounded-2xl bg-zinc-50 px-3.5 py-2.5 text-sm font-bold text-zinc-900 outline-none dark:bg-white/5 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor={`${titleId}-bill-due`} className="text-[11px] font-bold text-zinc-500">Tanggal jatuh tempo</label>
-                    <input
-                      id={`${titleId}-bill-due`}
-                      type="date"
-                      required
-                      value={newBillDue}
-                      onChange={(e) => setNewBillDue(e.target.value)}
-                      className="mt-1 w-full rounded-2xl bg-zinc-50 px-3.5 py-2.5 text-xs font-medium text-zinc-900 outline-none dark:bg-white/5 dark:text-white"
-                    />
-                  </div>
-                  <AccountPicker accounts={accounts} value={billAccount} onChange={setBillAccount} />
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="w-full cursor-pointer rounded-full bg-blue-600 py-3 text-xs font-bold text-white disabled:opacity-60"
-                  >
-                    {saving ? 'Saving…' : 'Save upcoming bill'}
-                  </button>
-                </form>
-              )}
-              {activeModal === 'bill_date' && editingBill && (
-                <form onSubmit={handleBillDate} className="mt-4 space-y-3">
-                  <p className="text-sm font-bold">{editingBill.title}</p>
-                  <label className="block text-[11px] font-bold text-zinc-500">
-                    Tanggal jatuh tempo
-                    <input type="date" required value={editedBillDate}
-                      onChange={(event) => setEditedBillDate(event.target.value)}
-                      className="mt-1 w-full rounded-2xl bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-900 dark:bg-white/5 dark:text-white" />
-                  </label>
-                  <button type="submit" disabled={saving}
-                    className="w-full cursor-pointer rounded-full bg-blue-600 py-3 text-xs font-bold text-white disabled:opacity-60">
-                    {saving ? 'Menyimpan…' : 'Simpan tanggal'}
-                  </button>
-                </form>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>, document.body)}
     </div>
   );
-};
+}

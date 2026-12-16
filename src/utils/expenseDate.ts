@@ -3,7 +3,7 @@ import type { ReviewTransaction } from '../types/pocko';
 const jakartaCalendar = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',
 });
-const displayDate = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', dateStyle: 'medium' });
+const displayDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', dateStyle: 'medium' });
 const encodedDate = /^(\d{4}-\d{2}-\d{2})(?=$|[\sT])/;
 const weekday = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 

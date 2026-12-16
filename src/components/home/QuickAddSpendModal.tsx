@@ -1,7 +1,8 @@
+import { AmountInput } from '../shared/AmountInput';
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Plus, X } from 'lucide-react';
-import { EXPENSE_CATEGORIES, expenseCategoryKey, isExpenseCategory } from '../../data/expenseCategories';
+import { categoryLabel, EXPENSE_CATEGORIES, expenseCategoryKey, isExpenseCategory } from '../../data/expenseCategories';
 import { defaultSpendAccountId, useMonthlyBudgets, usePockoStore } from '../../store/usePockoStore';
 import type { DayPresetId, NewSpendInput, SpendTimeSlot } from '../../types/pocko';
 import { formatIDR, formatIDRCompact } from '../../utils/currency';
@@ -33,7 +34,7 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
   const saving = usePockoStore((s) => s.moneySaving);
 
   const draftAmount = draft?.amount ?? 50000;
-  const draftCategory = draft?.category ?? '';
+  const draftCategory = categoryLabel(draft?.category ?? '');
   const presetAmount = AMOUNT_PRESETS.includes(draftAmount);
   const [amount, setAmount] = useState(presetAmount ? draftAmount : 50000);
   const [customAmount, setCustomAmount] = useState(presetAmount ? '' : String(draftAmount));
@@ -67,7 +68,7 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
     setError('');
     try {
       await addSpend({
-        amount: effectiveAmount, merchant: merchant.trim() || effectiveCategory,
+        amount: effectiveAmount, merchant: merchant.trim() || categoryLabel(effectiveCategory),
         category: effectiveCategory, timeSlot, dayId, note, accountId: accountId || null,
       });
     } catch (failure) {
@@ -83,7 +84,7 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 backdrop-blur-xs sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xs sm:items-center"
       onClick={close}
     >
       <motion.form
@@ -92,12 +93,13 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
         exit={{ y: 16, opacity: 0, scale: 0.97 }}
         onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
+        role="dialog" aria-modal="true" aria-label="Add expense"
         className="pocko-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[28px] p-5"
       >
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
-              Log a spend
+              Add expense
             </h3>
           </div>
           <button
@@ -114,7 +116,7 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
         {/* Amount Presets & Input */}
         <div className="mt-4">
           <label className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-            Nominal (Rupiah)
+            Amount (Rp)
           </label>
           <div className="mt-1.5 grid grid-cols-4 gap-2">
             {AMOUNT_PRESETS.map((preset) => {
@@ -140,13 +142,12 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
           </div>
           <div className="mt-2 flex items-center rounded-2xl border border-zinc-900/10 bg-zinc-50 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/5">
             <span className="mr-1.5 text-sm font-bold text-zinc-400">Rp</span>
-            <input
-              type="number"
+            <AmountInput
               min="1"
               step="1"
-              placeholder="65000"
+              placeholder="65.000"
               value={customAmount}
-              onChange={(e) => setCustomAmount(e.target.value)}
+              onValueChange={setCustomAmount}
               className="tabular-nums w-full bg-transparent text-sm font-bold text-zinc-900 outline-none dark:text-white"
             />
           </div>
@@ -155,7 +156,7 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
         {/* Merchant */}
         <div className="mt-3.5">
           <label className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-            Merchant / deskripsi
+            Merchant or description
           </label>
           <input
             type="text"
@@ -167,20 +168,20 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
         </div>
 
         <label className="mt-3.5 block text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-          Kategori
+          Category
           <select value={effectiveCategory} required onChange={(event) => setCategory(event.target.value)}
             className="mt-1 w-full rounded-2xl border border-zinc-900/10 bg-zinc-50 px-3 py-2 text-xs font-bold text-zinc-900 dark:border-white/10 dark:bg-white/5 dark:text-white">
-            <option value="" className="text-zinc-900">Pilih kategori</option>
+            <option value="" className="text-zinc-900">Choose category</option>
             {budgets.length > 0 && (
-              <optgroup label="Kategori budget" className="text-zinc-900">
+              <optgroup label="Budget categories" className="text-zinc-900">
                 {budgets.map((budget) => (
                   <option key={budget.id} value={budget.category}>
-                    {budget.category} · {budget.remaining >= 0 ? 'Sisa' : 'Lewat'} {formatIDR(Math.abs(budget.remaining))}
+                    {categoryLabel(budget.category)} · {budget.remaining >= 0 ? 'Remaining' : 'Over'} {formatIDR(Math.abs(budget.remaining))}
                   </option>
                 ))}
               </optgroup>
             )}
-            <optgroup label={budgets.length ? 'Kategori lain' : 'Pengeluaran'} className="text-zinc-900">
+            <optgroup label={budgets.length ? 'Other categories' : 'Spending'} className="text-zinc-900">
               {otherCategories.map((option) => <option key={option} value={option}>{option}</option>)}
               {category && !selectedBudget && !isExpenseCategory(category) && <option value={category}>{category}</option>}
             </optgroup>
@@ -191,20 +192,20 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
         <div className="mt-3.5 grid grid-cols-2 gap-2.5">
           <div>
             <label className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-              Hari
+              Day
             </label>
             <select
               value={dayId}
               onChange={(e) => setDayId(e.target.value as DayPresetId)}
               className="mt-1 w-full rounded-2xl border border-zinc-900/10 bg-zinc-50 px-3 py-2 text-xs font-bold text-zinc-900 outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
             >
-              <option value="today" className="text-zinc-900">Hari ini</option>
-              <option value="yesterday" className="text-zinc-900">Kemarin</option>
+              <option value="today" className="text-zinc-900">Today</option>
+              <option value="yesterday" className="text-zinc-900">Yesterday</option>
             </select>
           </div>
           <div>
             <label className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-              Waktu
+              Time
             </label>
             <select
               value={timeSlot}
@@ -236,13 +237,13 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
         {/* Note */}
         <div className="mt-3.5">
           <label className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-            Catatan singkat (opsional)
+            Note (optional)
           </label>
           <input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Kenapa beli ini? (muncul saat review)"
+            placeholder="Why did you buy this?"
             className="mt-1 w-full rounded-2xl border border-zinc-900/10 bg-zinc-50 px-3.5 py-2 text-xs font-medium text-zinc-900 outline-none focus:border-blue-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
           />
         </div>
@@ -255,7 +256,7 @@ function QuickAddSpendForm({ draft }: { draft: Partial<NewSpendInput> | null }) 
         >
           <Plus className="h-4 w-4" />
           <span className="tabular-nums">
-            {saving ? 'Saving…' : `Save spend ${isValid ? formatIDR(effectiveAmount) : ''}`}
+            {saving ? 'Saving…' : `Save expense ${isValid ? formatIDR(effectiveAmount) : ''}`}
           </span>
         </button>
       </motion.form>

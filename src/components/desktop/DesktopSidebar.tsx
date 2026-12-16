@@ -5,14 +5,12 @@ import {
   Layers,
   MessageCircle,
   Moon,
-  Plane,
   Sun,
   Trophy,
   Wallet,
 } from 'lucide-react';
 import { usePockoStore } from '../../store/usePockoStore';
 import type { TabId } from '../../types/pocko';
-import { formatIDRCompact } from '../../utils/currency';
 import { PockoLogo } from '../shared/PockoLogo';
 
 const SIDEBAR_ITEMS: {
@@ -21,10 +19,10 @@ const SIDEBAR_ITEMS: {
   subtitle: string;
   icon: React.FC<{ className?: string }>;
 }[] = [
-  { id: 'home', label: 'Overview', subtitle: 'Bento workspace', icon: Home },
+  { id: 'home', label: 'Overview', subtitle: 'Daily summary', icon: Home },
   { id: 'money', label: 'Money', subtitle: 'Accounts & budgets', icon: Wallet },
   { id: 'review', label: 'Review', subtitle: 'Mindful spend deck', icon: Layers },
-  { id: 'challenges', label: 'Challenges', subtitle: 'Habits & goals', icon: Trophy },
+  { id: 'challenges', label: 'Challenges', subtitle: 'Coffee & lunch', icon: Trophy },
 ];
 
 export const DesktopSidebar: React.FC = () => {
@@ -33,19 +31,13 @@ export const DesktopSidebar: React.FC = () => {
   const darkMode = usePockoStore((s) => s.darkMode);
   const toggleDarkMode = usePockoStore((s) => s.toggleDarkMode);
   const reviewCount = usePockoStore((s) => s.reviewQueue.length);
-  const goalBucket = usePockoStore((s) => s.goalBucket);
   const setAiOpen = usePockoStore((s) => s.setAiOpen);
   const supabaseStatus = usePockoStore((s) => s.supabaseStatus);
   const hasSyncError = usePockoStore((s) => Boolean(s.supabaseError));
   const hydrateFromSupabase = usePockoStore((s) => s.hydrateFromSupabase);
 
-  const goalPct = Math.min(
-    100,
-    Math.round((goalBucket.savedAmount / goalBucket.targetAmount) * 100)
-  );
-
   return (
-    <aside className="sticky top-0 flex h-dvh w-[256px] shrink-0 flex-col justify-between border-r border-zinc-900/6 bg-white/75 px-4 py-6 backdrop-blur-xl dark:border-white/8 dark:bg-[#101D27]/85">
+    <aside className="sticky top-0 flex h-dvh w-[256px] overflow-y-auto shrink-0 flex-col justify-between border-r border-zinc-900/6 bg-white/75 px-4 py-6 backdrop-blur-xl dark:border-white/8 dark:bg-[#101D27]/85">
       <div>
         {/* Brand */}
         <div className="flex items-center justify-between px-2">
@@ -90,31 +82,6 @@ export const DesktopSidebar: React.FC = () => {
           })}
         </nav>
 
-        {/* Mini Goal Card */}
-        {goalBucket.title && <button
-          type="button"
-          onClick={() => setActiveTab('challenges')}
-          className="mt-6 w-full cursor-pointer rounded-2xl border border-zinc-900/6 bg-[#F7F6F2] p-3.5 text-left transition hover:border-blue-500/30 dark:border-white/8 dark:bg-[#172633]"
-        >
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-900 dark:text-white">
-              <Plane className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-              {goalBucket.title}
-            </span>
-            <span className="tabular-nums text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-              {goalPct}%
-            </span>
-          </div>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
-            <div
-              style={{ width: `${goalPct}%` }}
-              className="h-full rounded-full bg-gradient-to-r from-blue-600 to-violet-500"
-            />
-          </div>
-          <div className="tabular-nums mt-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-            {formatIDRCompact(goalBucket.savedAmount)} of {formatIDRCompact(goalBucket.targetAmount)}
-          </div>
-        </button>}
       </div>
 
       {/* Bottom Controls */}
@@ -127,7 +94,7 @@ export const DesktopSidebar: React.FC = () => {
             className="flex w-full cursor-pointer items-center gap-1.5 rounded-xl border border-zinc-900/6 bg-zinc-50/90 px-3 py-2 text-[11px] font-semibold text-zinc-600 transition hover:bg-zinc-100 disabled:opacity-60 dark:border-white/8 dark:bg-white/5 dark:text-zinc-300"
           >
             <Database aria-hidden="true" className="h-3.5 w-3.5" />
-            {supabaseStatus === 'connecting' ? 'Menyambungkan…' : 'Coba sambungkan lagi'}
+            {supabaseStatus === 'connecting' ? 'Connecting…' : 'Retry connection'}
           </button>
         )}
 

@@ -9,10 +9,10 @@ Pocko is a calm, habit-driven personal finance web application designed to repla
 ## Fitur
 
 - **Home** menampilkan total dan grafik per jam dari transaksi yang tercatat. **Review** menampilkan pengeluaran yang menunggu review.
-- **Money** berisi akun, e-wallet, transfer, tagihan, langganan, riwayat pengeluaran, dan Spending Breakdown mingguan atau bulanan.
+- **Money** berisi akun, e-wallet, transfer, tagihan, langganan, riwayat transaksi, dan Spending Breakdown mingguan atau bulanan.
 - **Budget bulanan** menghitung pemakaian kategori untuk setiap siklus tanggal 16 sampai 15. Batas kategori diteruskan ke siklus berikutnya.
 - **Upcoming Bills** menyimpan tanggal jatuh tempo dan bisa difilter berdasarkan bulan.
-- **Challenges** menyediakan Saving Kopi dan Saving Bekal dengan pencatatan harian terpisah serta target tabungan opsional.
+- **Challenges** menyediakan Saving Coffee dan Saving Lunch dengan pencatatan harian terpisah. Ketuk checkpoint untuk memperbaiki status atau membatalkan catatan terakhir.
 
 ---
 
@@ -63,10 +63,9 @@ pocko/
     │   ├── review/
     │   │   └── ReviewDeckView.tsx # Swipeable Mindful Spend Review Deck
     │   ├── challenges/
-    │   │   ├── ChallengesView.tsx # Habit Challenge + Goal Bucket Detail
-    │   │   └── AddMoneyModal.tsx
+    │   │   └── ChallengesView.tsx # Coffee and lunch checkpoints
     │   ├── assistant/
-    │   │   └── AiAssistantPanel.tsx # Chat simulator & dynamic Lisbon projection
+    │   │   └── AiAssistantPanel.tsx # Chat simulator and savings estimates
     │   └── desktop/
     │       ├── DesktopSidebar.tsx
     │       └── DesktopBentoDashboard.tsx
@@ -102,31 +101,39 @@ Vite dalam mode pengembangan bisa memulai workspace kosong di penyimpanan browse
 
 ### Transfer antar akun dan riwayat pengeluaran
 
-Jalankan [account-transfers-migration.sql](supabase/account-transfers-migration.sql) di SQL Editor setelah migrasi akses pribadi. Di **Money → Add account**, pilih **E-wallet** untuk menambah akun seperti GoPay. **Money → Transfer** mencatat perpindahan saldo antar akun Pocko. Total saldo, anggaran pengeluaran, dan Review tidak berubah saat transfer dicatat. Top-up di bank atau e-wallet tetap dilakukan lewat layanan masing-masing.
+Jalankan [account-transfers-migration.sql](supabase/account-transfers-migration.sql) di SQL Editor setelah migrasi akses pribadi. Di **Money → View all accounts → Add account**, pilih **E-wallet** untuk menambah akun seperti GoPay. **Money → View all accounts → Transfer** mencatat perpindahan saldo antar akun Pocko. Total saldo, anggaran pengeluaran, dan Review tidak berubah saat transfer dicatat. Top-up di bank atau e-wallet tetap dilakukan lewat layanan masing-masing.
 
-Buka **Money → Riwayat pengeluaran** untuk melihat transaksi yang sudah maupun yang belum direview. Pilih akun untuk melihat pengeluarannya atau cari berdasarkan merchant dan kategori. Transfer terbaru dapat dilihat di menu **Transfer**.
+Buka **Money → Transaction history** untuk melihat transaksi yang sudah maupun yang belum direview. Pilih akun untuk melihat pengeluarannya atau cari berdasarkan merchant dan kategori. Pemasukan dan transfer tampil di halaman yang sama.
 
 ### Koreksi riwayat
 
-Jalankan [history-corrections-migration.sql](supabase/history-corrections-migration.sql) setelah migrasi transfer. Gunakan ikon pensil atau tempat sampah di **Riwayat pengeluaran** dan **Transfer terbaru**. Koreksi pengeluaran yang dicatat setelah migrasi menyesuaikan debit akun dan anggarannya. Koreksi pengeluaran lama mengubah catatannya karena nominal debit awal tidak tersimpan. Transfer hanya bisa dibatalkan atau dikoreksi jika saldo yang diperlukan masih tersedia.
+Jalankan [history-corrections-migration.sql](supabase/history-corrections-migration.sql) setelah migrasi transfer. Di **Transaction history**, geser baris ke kiri atau ketuk ikon tiga titik untuk mengedit atau menghapus. Koreksi pengeluaran yang dicatat setelah migrasi menyesuaikan debit akun dan anggarannya. Koreksi pengeluaran lama mengubah catatannya karena nominal debit awal tidak tersimpan. Transfer hanya bisa dibatalkan atau dikoreksi jika saldo yang diperlukan masih tersedia.
 
 ### Siklus gajian, budget, dan Saving Bekal
 
-Jalankan [monthly-budgets-migration.sql](supabase/monthly-budgets-migration.sql) di Supabase setelah migrasi akses pribadi, lalu [scheduled-bills-and-budget-rollover-migration.sql](supabase/scheduled-bills-and-budget-rollover-migration.sql). Halaman **Money → Budget bulanan** menampilkan total, pemakaian, dan sisa budget per siklus. Siklus memakai waktu Jakarta dan berjalan dari tanggal 16 sampai 15. Batas kategori diteruskan ke siklus berikutnya selama belum diubah atau dihentikan. Pemakaian dihitung dari transaksi kategori itu pada siklus yang dipilih.
+Jalankan [monthly-budgets-migration.sql](supabase/monthly-budgets-migration.sql) di Supabase setelah migrasi akses pribadi, lalu [scheduled-bills-and-budget-rollover-migration.sql](supabase/scheduled-bills-and-budget-rollover-migration.sql). Halaman **Money → Monthly budget** menampilkan total, pemakaian, dan sisa budget per siklus. Siklus memakai waktu Jakarta dan berjalan dari tanggal 16 sampai 15. Batas kategori diteruskan ke siklus berikutnya selama belum diubah atau dihentikan. Pemakaian dihitung dari transaksi kategori itu pada siklus yang dipilih.
 
 Di **Money → Upcoming Bills**, pilih tanggal jatuh tempo saat menambah tagihan dan gunakan filter bulan untuk melihat jadwal. Tagihan lama yang belum mencatat tanggal bisa diperbarui lewat ikon pensil.
 
-Di **Challenges**, pilih Saving Kopi atau Saving Bekal untuk mencatat penghematan masing-masing. Jika target tabungan sudah dibuat, penghematan yang dicatat ikut masuk ke target.
+Di **Challenges**, pilih Saving Coffee atau Saving Lunch. Penghematan tidak mengubah saldo rekening.
 
-Pengingat bekal aktif setiap hari pukul **06.00 WIB** saat Pocko terbuka. Gunakan menu lonceng untuk mengubah jam, menonaktifkan pengingat, atau mengizinkan notifikasi sistem. Tombol **Buka Saving Bekal** membuka tantangannya.
+Pengingat bekal aktif setiap hari pukul **06.00 WIB** saat Pocko terbuka. Gunakan **Settings → Notifications** untuk mengubah jam, menonaktifkan pengingat, atau mengizinkan notifikasi sistem. Ketuk pengingat untuk membuka tantangannya.
 
 Home dan Spending Breakdown mengambil angka dari riwayat pengeluaran. Pengeluaran lama tanpa tanggal absolut memakai tanggal pencatatan serta penanda hari yang tersedia. Data Supabase yang sudah ada dipertahankan.
 
 ### Pemasukan dan gaji otomatis
 
-Jalankan [income-and-salary-migration.sql](supabase/income-and-salary-migration.sql) di SQL Editor setelah migrasi akses pribadi. Di **Money → Pemasukan**, pilih akun, nama, nominal, dan tanggal diterima. Menyimpan catatan menambah saldo akun dan membuat entri di **Riwayat pemasukan**.
+Jalankan [income-and-salary-migration.sql](supabase/income-and-salary-migration.sql) di SQL Editor setelah migrasi akses pribadi. Di **Money → Income**, pilih akun, nama, nominal, dan tanggal diterima. Menyimpan catatan menambah saldo akun dan membuat entri di **Transaction history**.
 
-Untuk gaji otomatis, jalankan [salary-split-migration.sql](supabase/salary-split-migration.sql), lalu [enable-salary-cron.sql](supabase/enable-salary-cron.sql) jika jadwal belum terpasang. Di **Money → Pemasukan → Gaji otomatis**, pilih rekening utama dan rekening savings. Setiap tanggal 16 WIB, Rp2.999.000 masuk ke rekening utama dan Rp3.000.000 masuk ke savings sebagai dua catatan pemasukan Pocko. Ikon uang kertas dan celengan menandai kedua akun tersebut di Money.
+Untuk gaji otomatis, jalankan [salary-split-migration.sql](supabase/salary-split-migration.sql), lalu [enable-salary-cron.sql](supabase/enable-salary-cron.sql) jika jadwal belum terpasang. Di **Settings → Automatic salary**, pilih rekening utama dan rekening savings. Setiap tanggal 16 WIB, Rp2.999.000 masuk ke rekening utama dan Rp3.000.000 masuk ke savings sebagai dua catatan pemasukan Pocko. Ikon uang kertas dan celengan menandai kedua akun tersebut di Money.
+
+### Otomasi tagihan dan koreksi riwayat
+
+Setelah migrasi akses pribadi, transfer, koreksi riwayat, budget bulanan, tanggal tagihan, dan pemasukan, jalankan [money-automation.sql](supabase/money-automation.sql) sekali di SQL Editor. Periksa dulu tagihan lama di **Money → Upcoming Bills → All months**.
+
+Pocko mengecek tagihan setiap lima menit melalui pg_cron dan saat aplikasi dibuka. Tagihan jatuh tempo atau lewat tempo dengan akun yang dipilih akan mengurangi saldo Pocko dan masuk ke riwayat pengeluaran. Jika saldo kurang, tagihan ditunda hingga saldo cukup. Pembayaran bank atau e-wallet tetap dilakukan sendiri.
+
+Migrasi ini juga mengaktifkan edit tagihan, koreksi checkpoint, dan koreksi pemasukan manual. Gaji otomatis hanya bisa dibaca di riwayat. Fitur pembulatan Rp5.000 dinonaktifkan dan catatan target lama tetap tersimpan.
 
 ### Reset kata sandi
 

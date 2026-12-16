@@ -7,8 +7,6 @@ import type {
   ChallengeDay,
   ChatMessage,
   ExpenseChanges,
-  GoalBucket,
-  GoalContribution,
   HabitChallenge,
   IncomeEntry,
   IncomeInput,
@@ -24,6 +22,24 @@ import type {
 export const WORKSPACE_ID = 'pocko-main';
 export const EVERYDAY_ACCOUNT_ID = 'acc-everyday';
 
+// Older RPCs can still return localized messages until they are replaced.
+function databaseError(error: { message: string; code: string }) {
+  const { message, code } = error;
+  if (message.includes('enable-salary-cron.sql')) return new Error('Run enable-salary-cron.sql in Supabase to schedule salary deposits.');
+  if (message.startsWith('Saldo akun')) return new Error('Insufficient account balance.');
+  if (message.startsWith('Tantangan ini')) return new Error('This challenge was already logged today.');
+  if (message.startsWith('Tantangan ')) return new Error('Challenge unavailable.');
+  if (message.startsWith('Siklus ')) return new Error('This cycle is complete.');
+  if (message.startsWith('Tanggal ')) return new Error('Check the due date and try again.');
+  switch (code) {
+    case '42501': return new Error('Access denied. Verify your account and workspace.');
+    case '40001': return new Error('History changed. Refresh and try again.');
+    case '23505': return new Error('This record already exists. Refresh and check your history.');
+    case '22023': return new Error('Check the selected account and transaction details.');
+    default: return new Error(message);
+  }
+}
+
 export interface HydratedWorkspaceData {
   safeToSpend: number;
   accounts: AccountItem[];
@@ -37,7 +53,6 @@ export interface HydratedWorkspaceData {
   reviewedTransactions: ReviewTransaction[];
   coffeeChallenge: HabitChallenge | null;
   lunchChallenge: HabitChallenge | null;
-  goalBucket: GoalBucket | null;
   chatMessages: ChatMessage[];
 }
 
@@ -119,6 +134,7 @@ interface DbBillRow {
   title: string;
   due_label: string;
   due_in_days: number;
+  reserved_amount?: number | null;
   due_on?: string | null;
   account_id: string | null;
   account_name: string;
@@ -149,29 +165,10 @@ interface DbChallengeRow {
 
 interface DbChallengeLogRow {
   challenge_id: string;
+  saved_rate?: number | null;
   day_index: number;
   day_label: string;
   status: ChallengeDay['status'];
-}
-
-interface DbGoalRow {
-  id: string;
-  title: string;
-  saved_amount: number;
-  target_amount: number;
-  status: string;
-  pace_note: string;
-  target_date: string;
-  auto_save_weekly?: number;
-  round_up_enabled?: boolean;
-}
-
-interface DbContributionRow {
-  id: string;
-  source: string;
-  subtitle: string;
-  amount: number;
-  icon_key: GoalContribution['iconKey'];
 }
 
 interface DbChatRow {
@@ -190,20 +187,19 @@ export function isSupabaseConfigured(): boolean {
   return supabase !== null;
 }
 
-async function fetchTransactions(client: NonNullable<typeof supabase>) {
+async function fetchHistory<Row>(client: NonNullable<typeof supabase>, table: string) {
   const pageSize = 200;
-  const transactions: DbTransactionRow[] = [];
+  const transactions: Row[] = [];
   while (true) {
     const offset = transactions.length;
-    const { data, error, count } = await client.from('pocko_transactions')
+    const { data, error, count } = await client.from(table)
       .select('*', { count: 'exact' })
       .eq('workspace_id', WORKSPACE_ID)
-      .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false })
       .order('id')
       .range(offset, offset + pageSize - 1);
     if (error) return { data: [], error };
-    transactions.push(...data as DbTransactionRow[]);
+    transactions.push(...data as Row[]);
     if (data.length === 0 || transactions.length >= (count ?? offset + data.length)) {
       return { data: transactions, error: null };
     }
@@ -231,8 +227,6 @@ export async function fetchPockoWorkspace(): Promise<{
       subsRes,
       challengeRes,
       challengeLogsRes,
-      goalRes,
-      contribRes,
       chatRes,
     ] = await Promise.all([
       supabase.from('pocko_workspaces').select('safe_to_spend').eq('id', WORKSPACE_ID).maybeSingle(),
@@ -241,21 +235,13 @@ export async function fetchPockoWorkspace(): Promise<{
         .select('*')
         .eq('workspace_id', WORKSPACE_ID)
         .order('sort_order', { ascending: true }),
-      supabase.from('pocko_income_entries')
-        .select('id, account_id, title, amount, received_on, salary_cycle, created_at')
-        .eq('workspace_id', WORKSPACE_ID)
-        .order('received_on', { ascending: false }).order('created_at', { ascending: false }).limit(100),
+      fetchHistory<DbIncomeRow>(supabase, 'pocko_income_entries'),
       supabase.from('pocko_salary_settings').select('*')
         .eq('workspace_id', WORKSPACE_ID).maybeSingle(),
-      supabase
-        .from('pocko_account_transfers')
-        .select('*')
-        .eq('workspace_id', WORKSPACE_ID)
-        .order('created_at', { ascending: false })
-        .limit(20),
+      fetchHistory<DbAccountTransferRow>(supabase, 'pocko_account_transfers'),
       supabase.from('pocko_spending_budgets').select('*')
         .eq('workspace_id', WORKSPACE_ID).order('cycle_start', { ascending: false }),
-      fetchTransactions(supabase),
+      fetchHistory<DbTransactionRow>(supabase, 'pocko_transactions'),
       supabase
         .from('pocko_upcoming_bills')
         .select('*')
@@ -269,15 +255,9 @@ export async function fetchPockoWorkspace(): Promise<{
       supabase.from('pocko_challenges').select('*').eq('workspace_id', WORKSPACE_ID).in('id', ['habit-coffee', 'habit-lunch']),
       supabase
         .from('pocko_challenge_logs')
-        .select('challenge_id, day_index, day_label, status')
+        .select('*')
         .in('challenge_id', ['habit-coffee', 'habit-lunch'])
         .order('day_index', { ascending: true }),
-      supabase.from('pocko_goals').select('*').eq('id', 'goal-lisbon').maybeSingle(),
-      supabase
-        .from('pocko_goal_contributions')
-        .select('*')
-        .eq('goal_id', 'goal-lisbon')
-        .order('created_at', { ascending: false }),
       supabase
         .from('pocko_chat_messages')
         .select('*')
@@ -297,8 +277,6 @@ export async function fetchPockoWorkspace(): Promise<{
       subsRes.error,
       challengeRes.error,
       challengeLogsRes.error,
-      goalRes.error,
-      contribRes.error,
       chatRes.error,
     ].find(Boolean);
 
@@ -354,6 +332,7 @@ export async function fetchPockoWorkspace(): Promise<{
       dueLabel: b.due_label,
       dueInDays: b.due_in_days,
       dueOn: b.due_on ?? undefined,
+      reservedAmount: b.reserved_amount ?? undefined,
       accountId: b.account_id ?? undefined,
       accountName: b.account_name,
       amount: Number(b.amount),
@@ -377,7 +356,7 @@ export async function fetchPockoWorkspace(): Promise<{
       return chRow
       ? {
           id: chRow.id,
-          title: chRow.title,
+          title: chRow.title.replace(/^Saving Bekal$/i, 'Saving Lunch').replace(/^Saving Kopi$/i, 'Saving Coffee'),
           currentDay: chRow.current_day,
           totalDays: chRow.total_days,
           keptSoFar: Number(chRow.kept_so_far),
@@ -387,35 +366,11 @@ export async function fetchPockoWorkspace(): Promise<{
           lastActionOn,
           days: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((dayLabel, index) => {
             const log = chLogs.find((entry) => entry.challenge_id === id && entry.day_index === index + 1);
-            return { dayLabel: log?.day_label ?? dayLabel, status: log?.status ?? 'upcoming' };
+            return { saving: log?.saved_rate ?? undefined, dayLabel: log?.day_label ?? dayLabel, status: log?.status ?? 'upcoming' };
           }),
         }
       : null;
     };
-
-    const goalRow = goalRes.data as DbGoalRow | null;
-    const contributions = ((contribRes.data ?? []) as DbContributionRow[]).map((c) => ({
-      id: c.id,
-      source: c.source,
-      subtitle: c.subtitle,
-      amount: Number(c.amount),
-      iconKey: c.icon_key,
-    }));
-
-    const goalBucket: GoalBucket | null = goalRow
-      ? {
-          id: goalRow.id,
-          title: goalRow.title,
-          savedAmount: Number(goalRow.saved_amount),
-          targetAmount: Number(goalRow.target_amount),
-          status: goalRow.status,
-          paceNote: goalRow.pace_note,
-          targetDate: goalRow.target_date,
-          autoSaveWeekly: Number(goalRow.auto_save_weekly ?? 250000),
-          roundUpEnabled: goalRow.round_up_enabled ?? true,
-          contributions,
-        }
-      : null;
 
     const chatMessages = ((chatRes.data ?? []) as DbChatRow[]).map((m) => ({
       id: m.id,
@@ -442,7 +397,6 @@ export async function fetchPockoWorkspace(): Promise<{
         reviewedTransactions,
         coffeeChallenge: readChallenge('habit-coffee'),
         lunchChallenge: readChallenge('habit-lunch'),
-        goalBucket,
         chatMessages,
       },
       error: null,
@@ -455,26 +409,36 @@ export async function fetchPockoWorkspace(): Promise<{
   }
 }
 
+export async function correctIncomeInDb(entry: IncomeEntry, changes: IncomeInput | null) {
+  if (!supabase) return;
+  const { data, error } = await supabase.rpc('pocko_correct_income', {
+    p_workspace_id: WORKSPACE_ID, p_id: entry.id, p_previous: entry, p_changes: changes,
+  });
+  if (error?.code === 'PGRST202') throw new Error('Run money-automation.sql in Supabase first.');
+  if (error) throw databaseError(error);
+  return data as Record<string, number>;
+}
+
 export async function recordIncomeInDb(id: string, input: IncomeInput) {
   if (!supabase) return;
   const { data, error } = await supabase.rpc('pocko_record_income', {
     p_workspace_id: WORKSPACE_ID, p_id: id, p_account_id: input.accountId,
     p_title: input.title, p_amount: input.amount, p_received_on: input.receivedOn,
   });
-  if (error?.code === 'PGRST202') throw new Error('Jalankan income-and-salary-migration.sql di Supabase untuk mencatat pemasukan.');
-  if (error) throw new Error(error.message);
+  if (error?.code === 'PGRST202') throw new Error('Run income-and-salary-migration.sql in Supabase.');
+  if (error) throw databaseError(error);
   const result = data as { entry: DbIncomeRow; balance: number };
   return { entry: readIncome(result.entry), balance: Number(result.balance) };
 }
 
 export async function setSalarySettingsInDb(accountId: string, savingsAccountId: string, enabled: boolean) {
-  if (!supabase) throw new Error('Gaji otomatis memerlukan Supabase.');
+  if (!supabase) throw new Error('Automatic salary requires Supabase.');
   const { data, error } = await supabase.rpc('pocko_set_salary_settings', {
     p_workspace_id: WORKSPACE_ID, p_account_id: accountId || null,
     p_savings_account_id: savingsAccountId || null, p_enabled: enabled,
   });
-  if (error?.code === 'PGRST202') throw new Error('Jalankan salary-split-migration.sql di Supabase untuk membagi gaji otomatis.');
-  if (error) throw new Error(error.message);
+  if (error?.code === 'PGRST202') throw new Error('Run salary-split-migration.sql in Supabase.');
+  if (error) throw databaseError(error);
   return readSalarySettings(data as DbSalarySettingsRow);
 }
 
@@ -489,25 +453,20 @@ export async function saveSpendingBudgetToDb(budget: SpendingBudget, existing: b
         cycle_start: budget.cycleStart, ...changes,
       }).select('id').single();
   if (error?.code === 'PGRST205' || error?.code === '42P01') {
-    throw new Error('Jalankan monthly-budgets-migration.sql di Supabase untuk mulai budgeting.');
+    throw new Error('Run monthly-budgets-migration.sql in Supabase.');
   }
-  if (error?.code === '23505') throw new Error('Kategori ini sudah punya budget untuk bulan ini.');
+  if (error?.code === '23505') throw new Error('This category already has a budget this month.');
   if (error?.code === 'PGRST204' || error?.code === '42703') {
-    throw new Error('Jalankan scheduled-bills-and-budget-rollover-migration.sql di Supabase.');
+    throw new Error('Run scheduled-bills-and-budget-rollover-migration.sql in Supabase.');
   }
-  if (error) throw new Error(error.message);
+  if (error) throw databaseError(error);
 }
 
-async function syncSettingsToDb(patch: { safe_to_spend: number }) {
-  if (!supabase) return;
-  await supabase.from('pocko_workspaces').update(patch).eq('id', WORKSPACE_ID);
-}
-
-export async function insertSpendTransactionToDb(tx: ReviewTransaction, goalId: string | null) {
+export async function insertSpendTransactionToDb(tx: ReviewTransaction) {
   if (!supabase) return;
   const { data, error } = await supabase.rpc('pocko_record_spend', {
     p_workspace_id: WORKSPACE_ID,
-    p_goal_id: goalId,
+    p_goal_id: null,
     p_spend: {
       id: tx.id,
       account_id: tx.accountId ?? null,
@@ -519,7 +478,7 @@ export async function insertSpendTransactionToDb(tx: ReviewTransaction, goalId: 
       icon_key: tx.iconKey,
     },
   });
-  if (error) throw new Error(error.message);
+  if (error) throw databaseError(error);
   return data as {
     account_balance: number | null;
     safe_to_spend: number;
@@ -544,8 +503,8 @@ export async function correctExpenseInDb(
       account_id: changes.accountId ?? null, note: changes.note, icon_key: changes.iconKey,
     } : null,
   });
-  if (error?.code === 'PGRST202') throw new Error('Jalankan history-corrections-migration.sql di Supabase untuk mengedit riwayat.');
-  if (error) throw new Error(error.message);
+  if (error?.code === 'PGRST202') throw new Error('Run history-corrections-migration.sql in Supabase.');
+  if (error) throw databaseError(error);
   return data as {
     balances: Record<string, number>;
     safe_to_spend: number;
@@ -582,7 +541,7 @@ export async function saveAccountToDb(
     if (error?.code === 'PGRST202') {
       throw new Error('Run the Pocko Money migration in Supabase to edit the Everyday balance.');
     }
-    if (error) throw new Error(error.message);
+    if (error) throw databaseError(error);
     return Number(data);
   }
 
@@ -592,9 +551,9 @@ export async function saveAccountToDb(
       balance: account.balance, sort_order: sortOrder,
     }).select('id').single();
     if (error?.code === '23514' && account.accountType === 'e_wallet') {
-      throw new Error('Jalankan migrasi transfer di Supabase untuk menambah e-wallet.');
+      throw new Error('Run the account transfer migration in Supabase.');
     }
-    if (error) throw new Error(error.message);
+    if (error) throw databaseError(error);
     return;
   }
 
@@ -605,10 +564,10 @@ export async function saveAccountToDb(
   if (balanceChanged) update.eq('balance', existing.balance);
   const { error } = await update.select('id').single();
   if (error?.code === '23514' && account.accountType === 'e_wallet') {
-    throw new Error('Jalankan migrasi transfer di Supabase untuk memakai tipe e-wallet.');
+    throw new Error('Run the account transfer migration in Supabase.');
   }
   if (error?.code === 'PGRST116') throw new Error('This account changed. Refresh and try again.');
-  if (error) throw new Error(error.message);
+  if (error) throw databaseError(error);
 }
 
 export async function transferBetweenAccountsToDb(id: string, transfer: AccountTransferInput) {
@@ -622,9 +581,9 @@ export async function transferBetweenAccountsToDb(id: string, transfer: AccountT
     p_note: transfer.note,
   });
   if (error?.code === 'PGRST202') {
-    throw new Error('Jalankan account-transfers-migration.sql di Supabase untuk mengaktifkan transfer.');
+    throw new Error('Run account-transfers-migration.sql in Supabase.');
   }
-  if (error) throw new Error(error.message);
+  if (error) throw databaseError(error);
   return {
     createdAt: data.created_at as string,
     fromBalance: Number(data.from_balance),
@@ -643,8 +602,8 @@ export async function correctTransferInDb(transfer: AccountTransfer, changes: Ac
       amount: changes.amount, note: changes.note,
     } : null,
   });
-  if (error?.code === 'PGRST202') throw new Error('Jalankan history-corrections-migration.sql di Supabase untuk mengedit riwayat.');
-  if (error) throw new Error(error.message);
+  if (error?.code === 'PGRST202') throw new Error('Run history-corrections-migration.sql in Supabase.');
+  if (error) throw databaseError(error);
   return data as Record<string, number>;
 }
 
@@ -664,21 +623,29 @@ export async function insertUpcomingBillToDb(bill: UpcomingBill & { dueOn: strin
     },
   });
   if (error?.code === 'PGRST202') {
-    throw new Error('Jalankan scheduled-bills-and-budget-rollover-migration.sql di Supabase untuk menyimpan tanggal tagihan.');
+    throw new Error('Run scheduled-bills-and-budget-rollover-migration.sql in Supabase.');
   }
-  if (error) throw new Error(error.message);
+  if (error) throw databaseError(error);
   return Number(data);
 }
 
-export async function updateUpcomingBillDateInDb(id: string, date: { dueOn: string; dueLabel: string; dueInDays: number }) {
+export async function updateUpcomingBillInDb(bill: UpcomingBill) {
   if (!supabase) return;
-  const { error } = await supabase.from('pocko_upcoming_bills')
-    .update({ due_on: date.dueOn, due_label: date.dueLabel, due_in_days: date.dueInDays })
-    .eq('workspace_id', WORKSPACE_ID).eq('id', id).select('id').single();
-  if (error?.code === 'PGRST204' || error?.code === '42703') {
-    throw new Error('Jalankan scheduled-bills-and-budget-rollover-migration.sql di Supabase untuk menyimpan tanggal tagihan.');
-  }
-  if (error) throw new Error(error.message);
+  const { data, error } = await supabase.rpc('pocko_edit_bill', {
+    p_workspace_id: WORKSPACE_ID, p_id: bill.id, p_title: bill.title, p_amount: bill.amount,
+    p_due_on: bill.dueOn, p_account_id: bill.accountId, p_label: bill.dueLabel,
+  });
+  if (error?.code === 'PGRST202') throw new Error('Run money-automation.sql in Supabase first.');
+  if (error) throw databaseError(error);
+  return Number(data);
+}
+
+export async function payDueBillsInDb(expected: string[]) {
+  if (!supabase) return;
+  const { data, error } = await supabase.rpc('pocko_pay_due_bills', { p_workspace_id: WORKSPACE_ID, p_expected: expected });
+  if (error?.code === 'PGRST202') throw new Error('Run money-automation.sql in Supabase to enable scheduled bills.');
+  if (error) throw databaseError(error);
+  return Number(data);
 }
 
 export async function deleteUpcomingBillFromDb(id: string) {
@@ -689,43 +656,37 @@ export async function deleteUpcomingBillFromDb(id: string) {
   if (error?.code === 'PGRST202') {
     throw new Error('Run the Pocko Money migration in Supabase to remove bills.');
   }
-  if (error) throw new Error(error.message);
+  if (error) throw databaseError(error);
   return Number(data);
 }
 
-export async function insertSubscriptionToDb(sub: SubscriptionItem, sortOrder: number) {
+export async function saveSubscriptionToDb(sub: SubscriptionItem, sortOrder?: number) {
   if (!supabase) return;
-  const { error } = await supabase.from('pocko_subscriptions').insert({
-    id: sub.id,
-    workspace_id: WORKSPACE_ID,
-    account_id: sub.accountId ?? null,
-    name: sub.name,
-    cadence: sub.cadence,
-    amount: sub.amount,
-    active: sub.active,
-    sort_order: sortOrder,
-  }).select('id').single();
-  if (error) throw new Error(error.message);
+  const values = { account_id: sub.accountId ?? null, name: sub.name, cadence: sub.cadence, amount: sub.amount };
+  const table = supabase.from('pocko_subscriptions');
+  const query = sortOrder === undefined
+    ? table.update(values).eq('workspace_id', WORKSPACE_ID).eq('id', sub.id)
+    : table.insert({ ...values, id: sub.id, workspace_id: WORKSPACE_ID, active: sub.active, sort_order: sortOrder });
+  const { error } = await query.select('id').single();
+  if (error) throw databaseError(error);
 }
 
-export async function syncGoalSettingsToDb(goal: GoalBucket, create: boolean) {
+export async function deleteSubscriptionInDb(id: string) {
   if (!supabase) return;
-  const values = {
-      title: goal.title,
-      target_amount: goal.targetAmount,
-      target_date: goal.targetDate,
-      pace_note: goal.paceNote,
-      status: goal.status,
-      auto_save_weekly: goal.autoSaveWeekly,
-      round_up_enabled: goal.roundUpEnabled,
-  };
-  const { error } = create
-    ? await supabase.from('pocko_goals').upsert({ ...values, id: goal.id, workspace_id: WORKSPACE_ID }).select('id').single()
-    : await supabase.from('pocko_goals').update(values).eq('workspace_id', WORKSPACE_ID).eq('id', goal.id).select('id').single();
-  if (error?.code === 'PGRST204' || error?.code === '42703') {
-    throw new Error('Run the Pocko Money migration in Supabase to save goal settings.');
-  }
-  if (error) throw new Error(error.message);
+  const { error } = await supabase.from('pocko_subscriptions').delete()
+    .eq('workspace_id', WORKSPACE_ID).eq('id', id).select('id').single();
+  if (error) throw databaseError(error);
+}
+
+export async function correctCheckpointInDb(challenge: HabitChallenge, index: number, status: ChallengeDay['status']) {
+  if (!supabase) return;
+  const { data, error } = await supabase.rpc('pocko_correct_checkpoint', {
+    p_workspace_id: WORKSPACE_ID, p_challenge_id: challenge.id, p_index: index + 1,
+    p_previous: challenge.days[index].status, p_status: status, p_last: challenge.lastActionOn ?? null,
+  });
+  if (error?.code === 'PGRST202') throw new Error('Run money-automation.sql in Supabase first.');
+  if (error) throw databaseError(error);
+  return Number(data);
 }
 
 export async function syncHabitDefinitionToDb(challenge: HabitChallenge, create: boolean) {
@@ -744,19 +705,19 @@ export async function syncHabitDefinitionToDb(challenge: HabitChallenge, create:
       }).select('id').single()
     : await supabase.from('pocko_challenges').update(values).eq('workspace_id', WORKSPACE_ID)
         .eq('id', challenge.id).select('id').single();
-  if (error) throw new Error(error.message);
+  if (error) throw databaseError(error);
 }
 
-export async function recordSavingHabitToDb(challengeId: string, completed: boolean, goalId: string | null, contributionId: string) {
+export async function recordSavingHabitToDb(challengeId: string, completed: boolean) {
   if (!supabase) return;
   const { data, error } = await supabase.rpc('pocko_record_saving_habit', {
     p_workspace_id: WORKSPACE_ID, p_challenge_id: challengeId, p_completed: completed,
-    p_goal_id: goalId, p_contribution_id: contributionId,
+    p_goal_id: null, p_contribution_id: null,
   });
   if (error?.code === 'PGRST202') {
-    throw new Error('Jalankan monthly-budgets-migration.sql di Supabase untuk mencatat tantangan.');
+    throw new Error('Run monthly-budgets-migration.sql in Supabase.');
   }
-  if (error) throw new Error(error.message);
+  if (error) throw databaseError(error);
   return data as { day_index: number; day: string; kept: number; amount: number; goal_saved: number | null; goal_status: string | null };
 }
 
@@ -772,7 +733,7 @@ export async function syncSubscriptionToDb(id: string, active: boolean) {
   if (!supabase) return;
   const { error } = await supabase.from('pocko_subscriptions').update({ active })
     .eq('workspace_id', WORKSPACE_ID).eq('id', id).select('id').single();
-  if (error) throw new Error(error.message);
+  if (error) throw databaseError(error);
 }
 
 export async function syncChallengeToDb(challenge: HabitChallenge) {
@@ -783,14 +744,15 @@ export async function syncChallengeToDb(challenge: HabitChallenge) {
     insight: challenge.insight,
     acted_today: challenge.actedToday,
   };
-  await Promise.all([
+  const [, logs] = await Promise.all([
     (async () => {
       const { error } = await supabase.from('pocko_challenges')
         .update({ ...update, last_action_on: challenge.lastActionOn ?? null })
         .eq('workspace_id', WORKSPACE_ID).eq('id', challenge.id);
       if (error?.code === 'PGRST204' || error?.code === '42703') {
-        await supabase.from('pocko_challenges').update(update).eq('workspace_id', WORKSPACE_ID).eq('id', challenge.id);
-      }
+        const fallback = await supabase.from('pocko_challenges').update(update).eq('workspace_id', WORKSPACE_ID).eq('id', challenge.id);
+        if (fallback.error) throw databaseError(fallback.error);
+      } else if (error) throw databaseError(error);
     })(),
     supabase.from('pocko_challenge_logs').upsert(
       challenge.days.map((d, idx) => ({
@@ -803,40 +765,7 @@ export async function syncChallengeToDb(challenge: HabitChallenge) {
       { onConflict: 'challenge_id,day_index' }
     ),
   ]);
-}
-
-export async function syncGoalContributionToDb(
-  goal: GoalBucket,
-  newContribution: GoalContribution,
-  sourceAccountId: string
-) {
-  if (!supabase) return;
-  await Promise.all([
-    supabase
-      .from('pocko_goals')
-      .update({
-        saved_amount: goal.savedAmount,
-        status: goal.status,
-      })
-      .eq('id', goal.id),
-    supabase.from('pocko_goal_contributions').insert({
-      id: newContribution.id,
-      goal_id: goal.id,
-      source_account_id: sourceAccountId,
-      source: newContribution.source,
-      subtitle: newContribution.subtitle,
-      amount: newContribution.amount,
-      icon_key: newContribution.iconKey,
-    }),
-  ]);
-}
-
-export async function syncAccountAndBudgetToDb(id: string, balance: number, safeToSpend: number) {
-  if (!supabase) return;
-  await Promise.all([
-    supabase.from('pocko_accounts').update({ balance }).eq('workspace_id', WORKSPACE_ID).eq('id', id),
-    syncSettingsToDb({ safe_to_spend: safeToSpend }),
-  ]);
+  if (logs.error) throw databaseError(logs.error);
 }
 
 export async function syncChatMessagePairToDb(userMsg: ChatMessage, aiMsg: ChatMessage, goalId: string | null) {

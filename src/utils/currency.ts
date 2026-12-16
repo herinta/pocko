@@ -9,17 +9,17 @@ export function formatIDR(amount: number): string {
 
 /**
  * Formats large Rupiah amounts compactly for chart ticks, badges, and tight chips
- * (e.g., Rp40rb, Rp1,8jt).
+ * (e.g., Rp40K, Rp1.8M).
  */
 export function formatIDRCompact(amount: number): string {
   const abs = Math.abs(amount);
   const sign = amount < 0 ? '-' : '';
   if (abs >= 1_000_000) {
-    const jt = (abs / 1_000_000).toFixed(1).replace(/\.0$/, '').replace('.', ',');
-    return `${sign}Rp${jt}jt`;
+    const millions = (abs / 1_000_000).toFixed(1).replace(/\.0$/, '');
+    return `${sign}Rp${millions}M`;
   }
   if (abs >= 1_000) {
-    return `${sign}Rp${Math.round(abs / 1_000)}rb`;
+    return `${sign}Rp${Math.round(abs / 1_000)}K`;
   }
   return `${sign}Rp${Math.round(abs)}`;
 }

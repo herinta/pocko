@@ -1,3 +1,4 @@
+import { categoryLabel } from '../../data/expenseCategories';
 import React, { useCallback, useEffect } from 'react';
 import {
   AnimatePresence,
@@ -121,7 +122,7 @@ const SwipeCard: React.FC<SwipeCardProps> = ({ tx, onDecide }) => {
         {tx.merchant}
       </h3>
       <p className="mt-0.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-        {formatExpenseDateTime(tx.dateTime)} · {tx.category}
+        {formatExpenseDateTime(tx.dateTime)} · {categoryLabel(tx.category)}
       </p>
 
       <div className="tabular-nums mt-3 text-[34px] font-extrabold leading-none tracking-tight text-zinc-900 dark:text-white">
@@ -299,7 +300,7 @@ export const ReviewDeckView: React.FC<ReviewDeckViewProps> = ({ embedded = false
               <Sparkles className="h-7 w-7" />
             </div>
             <h3 className="mt-4 text-lg font-extrabold text-zinc-900 dark:text-white">
-              {reviewedTransactions.length > 0 ? 'Semua pengeluaran sudah direview' : 'Belum ada pengeluaran'}
+              {reviewedTransactions.length > 0 ? 'All expenses reviewed' : 'No expenses'}
             </h3>
             {reviewedTransactions.length > 0 ? (
               <div className="mt-5 grid w-full grid-cols-3 gap-2 rounded-2xl bg-zinc-50 p-3 dark:bg-white/5">
@@ -324,7 +325,7 @@ export const ReviewDeckView: React.FC<ReviewDeckViewProps> = ({ embedded = false
               </div>
             ) : (
               <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-                Pengeluaran yang kamu catat akan muncul di sini.
+                Expenses you log will appear here.
               </p>
             )}
           </motion.div>

@@ -61,7 +61,7 @@ export function SpendDatePicker({ snapshots, desktop = false }: SpendDatePickerP
       close();
       trigger.current?.focus();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Periksa tanggal yang dipilih.');
+      setError(failure instanceof Error ? failure.message : 'Check the selected dates.');
     }
   }
 
@@ -72,7 +72,7 @@ export function SpendDatePicker({ snapshots, desktop = false }: SpendDatePickerP
       <button ref={trigger} type="button" aria-expanded={open} aria-controls={open ? panelId : undefined}
         onClick={() => open ? close() : setOpen(true)}
         className="flex cursor-pointer items-center gap-1 rounded-full bg-white/80 px-3 py-1.5 text-xs font-bold text-zinc-800 shadow-sm hover:bg-white dark:bg-white/10 dark:text-zinc-100 dark:hover:bg-white/15">
-        {range ? 'Rentang tanggal' : snapshots[selectedDay].label}
+        {range ? 'Date range' : snapshots[selectedDay].label}
         <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 opacity-70" />
       </button>
       {open && (
@@ -91,30 +91,30 @@ export function SpendDatePicker({ snapshots, desktop = false }: SpendDatePickerP
               setDraft(draft ? null : range ?? { start: day, end: day });
               setError('');
             }}>
-            Rentang tanggal
+            Date range
           </button>
           {draft && (
             <form onSubmit={apply} className="grid gap-2 border-t border-zinc-900/6 px-2 pt-2 pb-1 text-xs font-semibold dark:border-white/8">
               <label>
-                Tanggal awal
+                Start date
                 <input type="date" required max={draft.end || today} value={draft.start} className={inputClass}
                   onChange={(event) => { setDraft({ ...draft, start: event.target.value }); setError(''); }} />
               </label>
               <label>
-                Tanggal akhir
+                End date
                 <input type="date" required min={draft.start} max={today} value={draft.end} className={inputClass}
                   onChange={(event) => { setDraft({ ...draft, end: event.target.value }); setError(''); }} />
               </label>
               {error && <p role="alert" className="text-rose-700 dark:text-rose-300">{error}</p>}
               <button type="submit" className="cursor-pointer rounded-full bg-blue-600 px-3 py-2 font-bold text-white hover:bg-blue-700">
-                Terapkan
+                Apply
               </button>
             </form>
           )}
           {hasSyncError && !desktop && (
             <button type="button" onClick={() => { void hydrate(); close(); }}
               className="mt-1 w-full cursor-pointer rounded-xl px-3 py-1.5 text-left text-[10px] font-semibold text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/10">
-              Coba sambungkan lagi
+              Retry connection
             </button>
           )}
         </div>

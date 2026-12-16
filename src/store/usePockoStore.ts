@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
-import { EMPTY_CHALLENGE, EMPTY_GOAL, EMPTY_LUNCH_CHALLENGE } from '../data/emptyWorkspace';
-import { expenseCategoryKey as categoryKey, isExpenseCategory } from '../data/expenseCategories';
+import { EMPTY_CHALLENGE, EMPTY_LUNCH_CHALLENGE } from '../data/emptyWorkspace';
+import { categoryLabel, expenseCategoryKey as categoryKey, isExpenseCategory } from '../data/expenseCategories';
 import { LUNCH_REMINDER } from '../data/lunchReminder';
 import { showReminderNotification } from '../lib/reminderNotifications';
 import {
@@ -11,9 +11,11 @@ import {
   deleteUpcomingBillFromDb,
   fetchPockoWorkspace,
   insertSpendTransactionToDb,
-  insertSubscriptionToDb,
+  saveSubscriptionToDb,
   insertUpcomingBillToDb,
   isSupabaseConfigured,
+  payDueBillsInDb,
+  correctIncomeInDb,
   recordIncomeInDb,
   recordSavingHabitToDb,
   saveAccountToDb,
@@ -21,14 +23,13 @@ import {
   setSalarySettingsInDb,
   syncChallengeToDb,
   syncChatMessagePairToDb,
-  syncAccountAndBudgetToDb,
-  syncGoalContributionToDb,
-  syncGoalSettingsToDb,
+  correctCheckpointInDb,
+  deleteSubscriptionInDb,
   syncHabitDefinitionToDb,
   syncSubscriptionToDb,
   syncTransactionReactionToDb,
   transferBetweenAccountsToDb,
-  updateUpcomingBillDateInDb,
+  updateUpcomingBillInDb,
 } from '../lib/pockoSupabase';
 import type {
   AccountInput,
@@ -40,8 +41,7 @@ import type {
   DayPresetId,
   DaySnapshot,
   ExpenseChanges,
-  GoalBucket,
-  GoalContribution,
+  ChallengeDayStatus,
   HabitChallenge,
   IncomeEntry,
   IncomeInput,
@@ -86,18 +86,18 @@ interface PockoState {
   coffeeChallenge: HabitChallenge;
   lunchChallenge: HabitChallenge;
   selectedSavingHabit: SavingHabit;
-  challengeSection: 'challenge' | 'goal';
-  goalBucket: GoalBucket;
   aiOpen: boolean;
   quickAddSpendOpen: boolean;
   quickAddDraft: Partial<NewSpendInput> | null;
   reminderRules: ReminderRule[];
   activeReminder: ReminderRule | null;
-  remindersModalOpen: boolean;
+  settingsOpen: boolean;
   chatMessages: ChatMessage[];
   supabaseStatus: SupabaseStatus;
   supabaseError: string | null;
   moneySaving: boolean;
+  processDueBills: () => Promise<void>;
+  billError: string | null;
 
   // Actions
   hydrateFromSupabase: () => Promise<void>;
@@ -109,7 +109,7 @@ interface PockoState {
   setQuickAddSpendOpen: (open: boolean) => void;
   openQuickAddWithDraft: (draft: Partial<NewSpendInput>) => void;
   addSpend: (input: NewSpendInput) => Promise<void>;
-  setRemindersModalOpen: (open: boolean) => void;
+  setSettingsOpen: (open: boolean) => void;
   toggleReminderRule: (id: string) => void;
   updateReminderRuleTime: (id: string, hour: number, minute: number) => void;
   addReminderRule: (rule: {
@@ -128,9 +128,9 @@ interface PockoState {
   dismissActiveReminder: () => void;
   checkScheduledReminders: () => void;
   setSavingHabit: (habit: SavingHabit) => void;
-  setChallengeSection: (section: 'challenge' | 'goal') => void;
   openLunchReminder: () => void;
   saveAccount: (input: AccountInput, original?: AccountItem) => Promise<void>;
+  correctIncome: (entry: IncomeEntry, changes: IncomeInput | null) => Promise<void>;
   addIncome: (id: string, input: IncomeInput) => Promise<void>;
   setSalaryCredit: (accountId: string, savingsAccountId: string, enabled: boolean) => Promise<void>;
   transferBetweenAccounts: (id: string, input: AccountTransferInput) => Promise<void>;
@@ -139,22 +139,16 @@ interface PockoState {
   saveBudget: (input: Pick<SpendingBudget, 'category' | 'limit' | 'cycleStart'>, original?: SpendingBudget) => Promise<void>;
   removeBudget: (budget: SpendingBudget, cycleStart: string) => Promise<void>;
   addUpcomingBill: (input: Pick<UpcomingBill, 'title' | 'amount' | 'accountId'> & { dueOn: string }) => Promise<void>;
-  updateUpcomingBillDate: (id: string, dueOn: string) => Promise<void>;
+  updateUpcomingBill: (id: string, input: Pick<UpcomingBill, 'title' | 'amount' | 'accountId'> & { dueOn: string }) => Promise<void>;
   removeUpcomingBill: (id: string) => Promise<void>;
   toggleSubscription: (id: string) => Promise<void>;
-  addSubscription: (input: Pick<SubscriptionItem, 'name' | 'amount' | 'cadence' | 'accountId'>) => Promise<void>;
+  removeSubscription: (id: string) => Promise<void>;
+  saveSubscription: (input: Pick<SubscriptionItem, 'name' | 'amount' | 'cadence' | 'accountId'>, id?: string) => Promise<void>;
   reviewTransaction: (id: string, reaction: ReactionType) => void;
   recordSavingHabit: (habit: SavingHabit, completed: boolean) => Promise<void>;
-  resetCoffeeChallenge: (habit?: SavingHabit) => void;
+  correctCheckpoint: (habit: SavingHabit, index: number, status: ChallengeDayStatus) => Promise<void>;
+  resetCoffeeChallenge: (habit?: SavingHabit) => Promise<void>;
   updateHabitChallenge: (patch: { title: string; dailySaving: number; resetCycle?: boolean; habit?: SavingHabit }) => Promise<void>;
-  addGoalMoney: (amount: number, label?: string) => void;
-  updateGoalSettings: (patch: {
-    title: string;
-    targetAmount: number;
-    targetDate: string;
-    autoSaveWeekly: number;
-    roundUpEnabled: boolean;
-  }) => Promise<void>;
   setAiOpen: (open: boolean) => void;
   sendAiMessage: (text: string) => void;
 }
@@ -171,7 +165,7 @@ function resolveIconKey(category: string): ReviewTransaction['iconKey'] {
   if (lower.includes('coffee') || lower.includes('kopi')) return 'coffee';
   if (lower.includes('grocer') || lower.includes('market') || lower.includes('belanja')) return 'groceries';
   if (lower.includes('around') || lower.includes('ride') || lower.includes('transport')) return 'ride';
-  if (lower === 'makan' || lower.includes('late') || lower.includes('noodle') || lower.includes('delivery')) return 'noodles';
+  if (lower === 'meals' || lower === 'makan' || lower.includes('late') || lower.includes('noodle') || lower.includes('delivery')) return 'noodles';
   return 'bakery';
 }
 
@@ -197,13 +191,13 @@ export function identifySalaryAccounts(accounts: AccountItem[], settings: Salary
 }
 
 const dayLabels: Record<DayPresetId, string> = {
-  today: 'Hari ini', yesterday: 'Kemarin',
+  today: 'Today', yesterday: 'Yesterday',
 };
 const categoryColors = new Map([
   ['eating-out', '#F97362'], ['groceries', '#3B82F6'], ['getting-around', '#A855F7'],
   ['coffee', '#F59E0B'], ['shopping', '#EC4899'], ['late-night-food', '#6366F1'],
-  ['makan', '#F97362'], ['jajan', '#E87916'], ['kopi', '#B7791F'], ['transport', '#A855F7'],
-  ['belanja-harian', '#3B82F6'], ['skincare', '#0D9488'], ['makeup', '#DB2777'], ['saving', '#15803D'],
+  ['meals', '#F97362'], ['snacks', '#E87916'], ['kopi', '#B7791F'], ['transport', '#A855F7'],
+  ['belanja-harian', '#3B82F6'], ['skincare', '#0D9488'], ['makeup', '#DB2777'], ['savings', '#15803D'],
 ]);
 const extraColors = ['#0EA5A4', '#8B5CF6', '#E76F51', '#64748B', '#3F8F60'];
 
@@ -227,7 +221,7 @@ function budgetSettingsForCycle(budgets: SpendingBudget[], cycleStart: string) {
 }
 
 function upcomingBillDate(dueOn: string) {
-  if (!isCalendarDate(dueOn)) throw new Error('Pilih tanggal jatuh tempo yang valid.');
+  if (!isCalendarDate(dueOn)) throw new Error('Choose a valid due date.');
   return {
     dueOn,
     dueLabel: formatExpenseDate(dueOn),
@@ -250,7 +244,7 @@ function buildSpendSnapshot(transactions: DatedExpense[], range: SpendDateRange,
   for (const { entry, date, hour } of transactions) {
     if (date < range.start || date > range.end) continue;
     const key = days === 1
-      ? hour === undefined ? 'Tanpa jam' : `${String(hour).padStart(2, '0')}:00`
+      ? hour === undefined ? 'No time' : `${String(hour).padStart(2, '0')}:00`
       : date.slice(0, periodLength);
     totals.set(key, (totals.get(key) ?? 0) + entry.amount);
     spentToday += entry.amount;
@@ -259,7 +253,7 @@ function buildSpendSnapshot(transactions: DatedExpense[], range: SpendDateRange,
   const max = Array.from(totals.values()).reduce((peak, amount) => Math.max(peak, amount), 0);
   const points = Array.from(totals.entries()).sort(([a], [b]) => a.localeCompare(b));
   const axisStep = Math.ceil(points.length / 4);
-  const monthLabel = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', month: 'short', year: 'numeric' });
+  const monthLabel = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short', year: 'numeric' });
   return {
     label, spentToday, spendsCount,
     hourlyData: points.map(([key, amount], index) => {
@@ -310,7 +304,7 @@ function buildSpendingBreakdown(transactions: DatedExpense[], period: 'week' | '
       previousCount++;
     }
     if (date < start || date > today || entry.amount <= 0) continue;
-    const name = entry.category.trim().replace(/\s+/g, ' ') || 'Tanpa kategori';
+    const name = categoryLabel(entry.category) || 'Uncategorized';
     const id = categoryKey(name);
     const group = categories.get(id);
     categories.set(id, { name: group?.name ?? name, amount: (group?.amount ?? 0) + entry.amount });
@@ -318,12 +312,12 @@ function buildSpendingBreakdown(transactions: DatedExpense[], period: 'week' | '
   }
 
   const difference = previousCount ? totalSpent - previousTotal : null;
-  const comparison = period === 'week' ? 'minggu lalu' : 'bulan lalu';
-  const deltaLabel = difference === null ? 'Belum ada pembanding'
-    : difference === 0 ? `Sama dengan periode setara ${comparison}`
-    : `${formatIDR(Math.abs(difference))} lebih ${difference > 0 ? 'banyak' : 'sedikit'} dari periode setara ${comparison}`;
+  const comparison = period === 'week' ? 'last week' : 'last month';
+  const deltaLabel = difference === null ? 'No previous data'
+    : difference === 0 ? `Same as the equivalent period ${comparison}`
+    : `${formatIDR(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'} than the equivalent period ${comparison}`;
   return {
-    periodLabel: period === 'week' ? 'Minggu ini' : 'Bulan ini',
+    periodLabel: period === 'week' ? 'This week' : 'This month',
     dateRange: start === today ? formatExpenseDate(today) : `${formatExpenseDate(start)} – ${formatExpenseDate(today)}`,
     difference, totalSpent, deltaLabel,
     categories: [...categories].sort((a, b) => b[1].amount - a[1].amount || a[0].localeCompare(b[0]))
@@ -353,15 +347,9 @@ function localExpenseCorrection(state: PockoState, expense: ReviewTransaction, c
     ? debitAfterCorrection(effect.budgetDebit, expense.amount, nextAmount, state.safeToSpend) : 0;
   if (effect && from) balances[from.id] = from.balance + effect.accountDebit;
   if (effect && to) balances[to.id] = (balances[to.id] ?? to.balance) - (accountDebit ?? 0);
-  const contribution = effect && !changes
-    ? state.goalBucket.contributions.find((entry) => entry.id === `c-ru-${expense.id}`)
-    : undefined;
-  const goalSaved = contribution ? Math.max(0, state.goalBucket.savedAmount - contribution.amount) : null;
   return {
     balances, account_debit: accountDebit, budget_debit: budgetDebit,
     safe_to_spend: state.safeToSpend + (effect?.budgetDebit ?? 0) - (budgetDebit ?? 0),
-    goal_saved: goalSaved,
-    goal_status: goalSaved === null ? null : goalSaved >= state.goalBucket.targetAmount ? 'Goal reached' : 'On track',
   };
 }
 
@@ -376,9 +364,9 @@ function localTransferCorrection(accounts: AccountItem[], transfer: AccountTrans
   }
   return Object.fromEntries([...deltas].map(([id, delta]) => {
     const account = accounts.find((item) => item.id === id);
-    if (!account) throw new Error('Salah satu akun sudah tidak tersedia.');
+    if (!account) throw new Error('An account is no longer available.');
     const balance = account.balance + delta;
-    if (delta < 0 && balance < 0) throw new Error('Saldo akun tidak cukup untuk koreksi ini.');
+    if (delta < 0 && balance < 0) throw new Error('Insufficient funds for this change.');
     return [id, balance];
   }));
 }
@@ -392,30 +380,27 @@ function buildProjectionBars(startAmount: number, weeklyPace: number): Projectio
 
 function generateAssistantReply(
   prompt: string,
-  state: Pick<PockoState, 'goalBucket' | 'reviewQueue' | 'reviewedTransactions' | 'coffeeChallenge'>
+  state: Pick<PockoState, 'accounts' | 'salarySettings' | 'reviewQueue' | 'reviewedTransactions' | 'coffeeChallenge' | 'lunchChallenge'>
 ): ChatMessage {
   const reply: ChatMessage = { id: 'msg-' + crypto.randomUUID(), role: 'assistant', text: '' };
   const question = prompt.toLowerCase();
   if (/hari ini|pengeluaran|today/.test(question)) {
     const snapshot = buildDaySnapshots(dateExpenses([...state.reviewQueue, ...state.reviewedTransactions]), jakartaDate()).today;
-    return { ...reply, text: 'Pengeluaran hari ini ' + formatIDR(snapshot.spentToday) + ' dari ' + snapshot.spendsCount + ' transaksi.' };
+    return { ...reply, text: 'You spent ' + formatIDR(snapshot.spentToday) + ' today across ' + snapshot.spendsCount + ' transactions.' };
   }
 
-  const { goalBucket, coffeeChallenge } = state;
-  if (!goalBucket.title) return { ...reply, text: 'Belum ada target tabungan. Buat target lewat tab Challenges.' };
-  const remaining = Math.max(0, goalBucket.targetAmount - goalBucket.savedAmount);
-  const extra = coffeeChallenge.title && /coffee|skip|habit/.test(question) ? coffeeChallenge.dailySaving * 5 : 0;
-  const weekly = goalBucket.autoSaveWeekly + extra;
-  const text = 'Tabungan untuk ' + goalBucket.title + ' tercatat ' + formatIDR(goalBucket.savedAmount) +
-    '. Sisa menuju target ' + formatIDR(remaining) + '.';
-  if (!weekly) return { ...reply, text };
+  const savingsId = identifySalaryAccounts(state.accounts, state.salarySettings).savingsAccountId;
+  const account = state.accounts.find((entry) => entry.id === savingsId);
+  const habit = /lunch|bekal/.test(question) ? state.lunchChallenge : state.coffeeChallenge;
+  const weekly = habit.title && /coffee|lunch|skip|habit/.test(question) ? habit.dailySaving * 5 : 0;
+  const text = account ? 'Your savings balance is ' + formatIDR(account.balance) + '.' : 'Choose a savings account in Settings.';
+  if (!weekly || !account) return { ...reply, text };
   return {
     ...reply, text,
-    followUpText: 'Proyeksi memakai rencana ' + formatIDR(weekly) + ' per minggu' +
-      (extra ? ', termasuk skenario tantangan dilakukan lima kali seminggu.' : '.'),
+    followUpText: 'This estimate assumes five days of savings per week.',
     projection: {
-      title: goalBucket.title, badge: formatIDRCompact(weekly) + ' / minggu',
-      bars: buildProjectionBars(goalBucket.savedAmount, weekly),
+      title: account.name, badge: formatIDRCompact(weekly) + ' per week',
+      bars: buildProjectionBars(account.balance, weekly),
     },
   };
 }
@@ -433,7 +418,9 @@ function loadReminderRules(): ReminderRule[] {
     const raw = window.localStorage.getItem(REMINDER_RULES_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as ReminderRule[];
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) return parsed.map((rule) => rule.kind === 'saving_lunch'
+        ? { ...rule, title: LUNCH_REMINDER.title, message: LUNCH_REMINDER.message }
+        : { ...rule, quickCategory: categoryLabel(rule.quickCategory) });
     }
     const previous = JSON.parse(window.localStorage.getItem(LEGACY_REMINDER_RULES_STORAGE_KEY) ?? '[]') as SpendReminderRule[];
     const rules = [LUNCH_REMINDER, ...(Array.isArray(previous) ? previous : [])];
@@ -476,7 +463,7 @@ const LOCAL_WORKSPACE_KEY = 'pocko-local-workspace-v1';
 type LocalWorkspace = Pick<PockoState,
   'accounts' | 'incomeEntries' | 'accountTransfers' | 'spendingBudgets' | 'upcomingBills' | 'subscriptions' | 'safeToSpend' |
   'reviewQueue' |
-  'reviewedTransactions' | 'coffeeChallenge' | 'lunchChallenge' | 'goalBucket' | 'chatMessages'
+  'reviewedTransactions' | 'coffeeChallenge' | 'lunchChallenge' | 'chatMessages'
 >;
 
 function loadLocalWorkspace(): Partial<LocalWorkspace> {
@@ -525,19 +512,58 @@ export const usePockoStore = create<PockoState>((set, get) => {
   coffeeChallenge: EMPTY_CHALLENGE,
   lunchChallenge: EMPTY_LUNCH_CHALLENGE,
   selectedSavingHabit: 'coffee',
-  challengeSection: 'challenge',
-  goalBucket: EMPTY_GOAL,
   aiOpen: false,
   quickAddSpendOpen: false,
   quickAddDraft: null,
   reminderRules: loadReminderRules(),
   activeReminder: null,
-  remindersModalOpen: false,
+  settingsOpen: false,
   chatMessages: [],
   ...loadLocalWorkspace(),
   supabaseStatus: isSupabaseConfigured() ? 'connecting' : 'local',
   supabaseError: null,
   moneySaving: false,
+  billError: null,
+  processDueBills: async () => {
+    const state = get();
+    if (state.moneySaving || hydrating || !state.upcomingBills.length) return;
+    const today = jakartaDate();
+    const due = state.upcomingBills.filter((bill) => bill.accountId && bill.dueOn && bill.dueOn <= today)
+      .sort((a, b) => a.dueOn!.localeCompare(b.dueOn!) || a.id.localeCompare(b.id));
+    if (!due.length) return;
+    if (isSupabaseConfigured()) {
+      if (state.supabaseStatus !== 'connected') return;
+      set({ moneySaving: true });
+      try {
+        const paid = await payDueBillsInDb(due.map((bill) => bill.id));
+        set({ billError: null, moneySaving: false });
+        if (paid) await get().hydrateFromSupabase();
+      } catch (error) {
+        set({ moneySaving: false, billError: error instanceof Error ? error.message : 'Could not process bills.' });
+      }
+      return;
+    }
+    const accounts = state.accounts.map((account) => ({ ...account }));
+    const transactions: ReviewTransaction[] = [];
+    const paid = new Set<string>();
+    let safe = state.safeToSpend;
+    for (const bill of due) {
+      const account = accounts.find((item) => item.id === bill.accountId);
+      if (!account || account.balance < bill.amount) continue;
+      account.balance -= bill.amount;
+      paid.add(bill.id);
+      safe += bill.reservedAmount ?? 0;
+      const budgetDebit = Math.min(Math.max(safe, 0), bill.amount);
+      safe -= budgetDebit;
+      transactions.push({
+        id: 'paid-' + bill.id, accountId: account.id, merchant: bill.title, amount: bill.amount,
+        category: 'Bills', dateTime: today, createdAt: new Date().toISOString(), iconKey: 'groceries',
+        note: 'Scheduled bill', balanceEffect: { accountDebit: bill.amount, budgetDebit },
+      });
+    }
+    if (paid.size) set({ accounts, safeToSpend: safe, reviewQueue: [...transactions, ...state.reviewQueue],
+      upcomingBills: state.upcomingBills.filter((bill) => !paid.has(bill.id)) });
+  },
 
   hydrateFromSupabase: async () => {
     if (!isSupabaseConfigured() || hydrating || get().moneySaving) return;
@@ -567,7 +593,6 @@ export const usePockoStore = create<PockoState>((set, get) => {
       reviewedTransactions: data.reviewedTransactions,
       coffeeChallenge: data.coffeeChallenge ?? EMPTY_CHALLENGE,
       lunchChallenge: data.lunchChallenge ?? EMPTY_LUNCH_CHALLENGE,
-      goalBucket: data.goalBucket ?? EMPTY_GOAL,
       chatMessages: data.chatMessages,
     });
   },
@@ -587,9 +612,9 @@ export const usePockoStore = create<PockoState>((set, get) => {
 
   setSelectedDay: (day) => set({ selectedDay: day, spendDateRange: null }),
   setSpendDateRange: (range) => {
-    if (!isCalendarDate(range.start) || !isCalendarDate(range.end)) throw new Error('Pilih kedua tanggal.');
-    if (range.start > range.end) throw new Error('Tanggal akhir harus sama dengan atau setelah tanggal awal.');
-    if (range.end > jakartaDate()) throw new Error('Tanggal akhir maksimal hari ini.');
+    if (!isCalendarDate(range.start) || !isCalendarDate(range.end)) throw new Error('Select both dates.');
+    if (range.start > range.end) throw new Error('The end date must be on or after the start date.');
+    if (range.end > jakartaDate()) throw new Error('The latest end date is today.');
     set({ spendDateRange: range });
   },
 
@@ -606,7 +631,7 @@ export const usePockoStore = create<PockoState>((set, get) => {
       activeReminder: null,
     }),
 
-  setRemindersModalOpen: (open) => set({ remindersModalOpen: open }),
+  setSettingsOpen: (open) => set({ settingsOpen: open }),
 
   toggleReminderRule: (id) =>
     set((state) => {
@@ -630,14 +655,14 @@ export const usePockoStore = create<PockoState>((set, get) => {
     set((state) => {
       const newRule: SpendReminderRule = {
         id: `rem-${Date.now()}`,
-        title: input.title.trim() || 'Pengingat rutin',
-        message: input.message.trim() || 'Ada pengeluaran baru? Catat biar tetap mindful.',
+        title: input.title.trim() || 'Recurring reminder',
+        message: input.message.trim() || 'Any new expenses to log?',
         hour: input.hour,
         minute: input.minute,
         scheduleType: input.scheduleType,
         enabled: true,
         quickMerchant: input.quickMerchant.trim() || input.title.trim(),
-        quickCategory: input.quickCategory.trim() || 'Lainnya',
+        quickCategory: input.quickCategory.trim() || 'Other',
         quickAmount: Math.max(5000, Math.round(input.quickAmount || 25000)),
         timeSlot: input.timeSlot,
         emoji: '🔔',
@@ -665,10 +690,9 @@ export const usePockoStore = create<PockoState>((set, get) => {
   dismissActiveReminder: () => set({ activeReminder: null }),
 
   setSavingHabit: (habit) => set({ selectedSavingHabit: habit }),
-  setChallengeSection: (section) => set({ challengeSection: section }),
 
   openLunchReminder: () => set({
-    activeTab: 'challenges', moneySubView: 'overview', selectedSavingHabit: 'lunch', challengeSection: 'challenge', activeReminder: null,
+    settingsOpen: false, activeTab: 'challenges', moneySubView: 'overview', selectedSavingHabit: 'lunch', activeReminder: null,
   }),
 
   checkScheduledReminders: () => {
@@ -725,7 +749,7 @@ export const usePockoStore = create<PockoState>((set, get) => {
       revision: 0,
     };
 
-    const remote = await insertSpendTransactionToDb(newTx, state.goalBucket.title ? state.goalBucket.id : null);
+    const remote = await insertSpendTransactionToDb(newTx);
     const nextAccountBalance = remote?.account_balance ?? Math.max(0, (account?.balance ?? 0) - amount);
     const nextSafeToSpend = remote?.safe_to_spend ?? Math.max(0, state.safeToSpend - amount);
     if (!remote) {
@@ -737,26 +761,6 @@ export const usePockoStore = create<PockoState>((set, get) => {
       newTx.balanceEffect = { accountDebit: remote.account_debit, budgetDebit: remote.budget_debit };
     }
 
-    // Optional round-up into Goal Bucket (e.g., Rp5.000 micro round-up)
-    let nextGoal = state.goalBucket;
-    if (remote ? remote.goal_saved !== null : state.goalBucket.roundUpEnabled) {
-      const roundUp = 5000;
-      const nextSaved = remote?.goal_saved ?? state.goalBucket.savedAmount + roundUp;
-      const roundUpContribution: GoalContribution = {
-        id: `c-ru-${newTx.id}`,
-        source: 'Round-ups',
-        subtitle: `From ${newTx.merchant}`,
-        amount: roundUp,
-        iconKey: 'roundup',
-      };
-      nextGoal = {
-        ...state.goalBucket,
-        savedAmount: nextSaved,
-        status: remote?.goal_status ?? (nextSaved >= state.goalBucket.targetAmount ? 'Goal reached' : 'On track'),
-        contributions: [roundUpContribution, ...state.goalBucket.contributions],
-      };
-    }
-
     set((current) => ({
       selectedDay: current.spendDateRange ? current.selectedDay : input.dayId,
       reviewQueue: [newTx, ...current.reviewQueue],
@@ -764,7 +768,6 @@ export const usePockoStore = create<PockoState>((set, get) => {
         acc.id === accountId ? { ...acc, balance: nextAccountBalance } : acc
       ),
       safeToSpend: nextSafeToSpend,
-      goalBucket: nextGoal,
     }));
 
   }),
@@ -804,18 +807,39 @@ export const usePockoStore = create<PockoState>((set, get) => {
     }));
   }),
 
+  correctIncome: (entry, changes) => saveMoney(async () => {
+    const { accounts, incomeEntries } = get();
+    if (entry.salaryCycle || !incomeEntries.includes(entry)) throw new Error('This income cannot be changed.');
+    if (changes && (!changes.title.trim() || !Number.isSafeInteger(changes.amount) || changes.amount <= 0 ||
+      !isCalendarDate(changes.receivedOn) || changes.receivedOn > jakartaDate() ||
+      !accounts.some((account) => account.id === changes.accountId))) {
+      throw new Error('Check the account, title, amount and date.');
+    }
+    const balances = await correctIncomeInDb(entry, changes);
+    const updated = accounts.map((account) => {
+      const balance = balances?.[account.id] ?? account.balance
+        - (account.id === entry.accountId ? entry.amount : 0)
+        + (account.id === changes?.accountId ? changes.amount : 0);
+      if (balance < 0 && account.id === entry.accountId) throw new Error('Insufficient funds for this change.');
+      return { ...account, balance };
+    });
+    set({ accounts: updated, incomeEntries: changes
+      ? incomeEntries.map((item) => item.id === entry.id ? { ...entry, ...changes } : item)
+      : incomeEntries.filter((item) => item.id !== entry.id) });
+  }),
+
   addIncome: (id, input) => saveMoney(async () => {
     const state = get();
     const account = state.accounts.find((item) => item.id === input.accountId);
     const title = input.title.trim();
     if (!account || !title || title.length > 80 || !Number.isSafeInteger(input.amount) || input.amount <= 0 ||
       !isCalendarDate(input.receivedOn) || input.receivedOn > jakartaDate()) {
-      throw new Error('Periksa akun, nama, nominal, dan tanggal pemasukan.');
+      throw new Error('Check the account, title, amount and date.');
     }
     const existing = state.incomeEntries.find((entry) => entry.id === id);
     if (existing && (existing.accountId !== account.id || existing.title !== title ||
       existing.amount !== input.amount || existing.receivedOn !== input.receivedOn || existing.salaryCycle)) {
-      throw new Error('Pemasukan ini sudah tercatat dengan detail berbeda.');
+      throw new Error('This income was already recorded with different details.');
     }
     if (existing && !isSupabaseConfigured()) return;
     const remote = await recordIncomeInDb(id, { ...input, title });
@@ -833,7 +857,7 @@ export const usePockoStore = create<PockoState>((set, get) => {
     if (enabled && (accountId === savingsAccountId
       || !accounts.some((account) => account.id === accountId)
       || !accounts.some((account) => account.id === savingsAccountId))) {
-      throw new Error('Pilih rekening utama dan rekening savings yang berbeda.');
+      throw new Error('Choose different checking and savings accounts.');
     }
     const salarySettings = await setSalarySettingsInDb(accountId, savingsAccountId, enabled);
     set({ salarySettings });
@@ -843,21 +867,21 @@ export const usePockoStore = create<PockoState>((set, get) => {
     const state = get();
     const from = state.accounts.find((account) => account.id === input.fromAccountId);
     const to = state.accounts.find((account) => account.id === input.toAccountId);
-    if (!from || !to || from.id === to.id) throw new Error('Pilih dua akun yang berbeda.');
+    if (!from || !to || from.id === to.id) throw new Error('Choose two different accounts.');
     if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
-      throw new Error('Masukkan nominal rupiah bulat yang lebih besar dari nol.');
+      throw new Error('Enter a positive whole rupiah amount.');
     }
     const note = input.note.trim();
-    if (note.length > 140) throw new Error('Catatan maksimal 140 karakter.');
+    if (note.length > 140) throw new Error('Use up to 140 characters for your note.');
 
     const existing = state.accountTransfers.find((entry) => entry.id === id);
     if (existing && (existing.fromAccountId !== from.id || existing.toAccountId !== to.id ||
       existing.amount !== input.amount || existing.note !== note)) {
-      throw new Error('Transfer ini sudah tersimpan dengan detail berbeda.');
+      throw new Error('This transfer was already saved with different details.');
     }
     if (existing && !isSupabaseConfigured()) return;
     if (!isSupabaseConfigured() && from.balance < input.amount) {
-      throw new Error('Saldo akun asal tidak mencukupi.');
+      throw new Error('Insufficient funds in the source account.');
     }
 
     const remote = await transferBetweenAccountsToDb(id, { ...input, note });
@@ -878,7 +902,7 @@ export const usePockoStore = create<PockoState>((set, get) => {
     const state = get();
     const expense = [...state.reviewQueue, ...state.reviewedTransactions].find((entry) => entry.id === original.id);
     if (!expense || (expense.revision ?? 0) !== (original.revision ?? 0)) {
-      throw new Error('Riwayat sudah berubah. Buka ulang transaksi ini.');
+      throw new Error('History changed. Reopen this transaction.');
     }
     const changes = input && {
       ...input, merchant: input.merchant.trim(), category: input.category.trim(), note: input.note.trim(),
@@ -886,10 +910,10 @@ export const usePockoStore = create<PockoState>((set, get) => {
     };
     if (changes && (!changes.merchant || !changes.category || changes.amount < 0 ||
       (changes.amount !== expense.amount && !Number.isSafeInteger(changes.amount)))) {
-      throw new Error('Periksa nama, kategori, dan nominal pengeluaran.');
+      throw new Error('Check the merchant, category and amount.');
     }
     if (changes?.accountId && !state.accounts.some((item) => item.id === changes.accountId)) {
-      throw new Error('Akun yang dipilih sudah tidak tersedia.');
+      throw new Error('The selected account is no longer available.');
     }
 
     const result = await correctExpenseInDb(expense, changes) ?? localExpenseCorrection(state, expense, changes);
@@ -901,22 +925,12 @@ export const usePockoStore = create<PockoState>((set, get) => {
         })
       : entries.filter((entry) => entry.id !== expense.id);
     set((current) => {
-      const { goalBucket } = current;
-      const contributionId = `c-ru-${expense.id}`;
       return {
         reviewQueue: updateEntries(current.reviewQueue),
         reviewedTransactions: updateEntries(current.reviewedTransactions),
         accounts: current.accounts.map((account) => Object.hasOwn(result.balances, account.id)
           ? { ...account, balance: result.balances[account.id] } : account),
         safeToSpend: result.safe_to_spend,
-        goalBucket: result.goal_saved !== null ? {
-          ...goalBucket, savedAmount: result.goal_saved, status: result.goal_status ?? goalBucket.status,
-          contributions: goalBucket.contributions.filter((entry) => entry.id !== contributionId),
-        } : changes && expense.balanceEffect ? {
-          ...goalBucket,
-          contributions: goalBucket.contributions.map((entry) => entry.id === contributionId
-            ? { ...entry, subtitle: `From ${changes.merchant}` } : entry),
-        } : goalBucket,
       };
     });
   }),
@@ -925,16 +939,16 @@ export const usePockoStore = create<PockoState>((set, get) => {
     const { accounts, accountTransfers } = get();
     const transfer = accountTransfers.find((entry) => entry.id === original.id);
     if (!transfer || (transfer.revision ?? 0) !== (original.revision ?? 0)) {
-      throw new Error('Riwayat sudah berubah. Buka ulang transfer ini.');
+      throw new Error('History changed. Reopen this transfer.');
     }
     const changes = input && { ...input, note: input.note.trim() };
     if (changes && (changes.fromAccountId === changes.toAccountId ||
       !accounts.some((item) => item.id === changes.fromAccountId) ||
       !accounts.some((item) => item.id === changes.toAccountId))) {
-      throw new Error('Pilih dua akun yang berbeda.');
+      throw new Error('Choose two different accounts.');
     }
     if (changes && (!Number.isSafeInteger(changes.amount) || changes.amount <= 0 || changes.note.length > 140)) {
-      throw new Error('Periksa nominal dan catatan transfer.');
+      throw new Error('Check the amount and transfer note.');
     }
 
     const balances = await correctTransferInDb(transfer, changes) ?? localTransferCorrection(accounts, transfer, changes);
@@ -952,19 +966,19 @@ export const usePockoStore = create<PockoState>((set, get) => {
     const { spendingBudgets } = get();
     const today = jakartaDate();
     if (![payCycleStart(today), payCycleStart(today, 1)].includes(cycleStart)) {
-      throw new Error('Buka ulang budget untuk memakai siklus gajian yang aktif.');
+      throw new Error('Reopen budgets to use the current pay cycle.');
     }
     const name = (original?.category ?? category).trim().replace(/\s+/g, ' ');
-    if (!original && !isExpenseCategory(name)) throw new Error('Pilih kategori budget dari daftar.');
+    if (!original && !isExpenseCategory(name)) throw new Error('Select a budget category.');
     if (!name || name.length > 60 || !Number.isSafeInteger(limit) || limit <= 0) {
-      throw new Error('Isi nama kategori dan batas budget rupiah yang lebih besar dari nol.');
+      throw new Error('Enter a category and a positive limit.');
     }
     const active = budgetSettingsForCycle(spendingBudgets, cycleStart).get(categoryKey(name));
     if (original && (active?.id !== original.id || active.paused)) {
-      throw new Error('Budget ini sudah berubah. Buka ulang budget.');
+      throw new Error('This budget has changed. Reopen it to continue.');
     }
     if (!original && active && !active.paused) {
-      throw new Error('Kategori ini sudah punya budget untuk siklus ini.');
+      throw new Error('This category already has a budget for this cycle.');
     }
     const current = active?.cycleStart === cycleStart ? active : undefined;
     const next = { id: current?.id ?? crypto.randomUUID(), cycleStart, category: current?.category ?? name, limit,
@@ -978,12 +992,12 @@ export const usePockoStore = create<PockoState>((set, get) => {
   removeBudget: (budget, cycleStart) => saveMoney(async () => {
     const today = jakartaDate();
     if (![payCycleStart(today), payCycleStart(today, 1)].includes(cycleStart)) {
-      throw new Error('Buka ulang budget untuk memakai siklus gajian yang aktif.');
+      throw new Error('Reopen budgets to use the current pay cycle.');
     }
     const { spendingBudgets } = get();
     const active = budgetSettingsForCycle(spendingBudgets, cycleStart).get(categoryKey(budget.category));
     if (active?.id !== budget.id || active.paused) {
-      throw new Error('Budget ini sudah berubah. Buka ulang budget.');
+      throw new Error('This budget has changed. Reopen it to continue.');
     }
     const current = active.cycleStart === cycleStart;
     const paused = { ...active, id: current ? active.id : crypto.randomUUID(), cycleStart, paused: true };
@@ -998,9 +1012,9 @@ export const usePockoStore = create<PockoState>((set, get) => {
     const account = state.accounts.find((item) => item.id === input.accountId);
     const title = input.title.trim();
     if (!title || !Number.isSafeInteger(input.amount) || input.amount <= 0) {
-      throw new Error('Isi nama dan nominal tagihan yang valid.');
+      throw new Error('Enter a valid bill name and amount.');
     }
-    if (input.accountId && !account) throw new Error('Choose an available account.');
+    if (!account) throw new Error('Choose a payment account.');
     const bill = {
       ...input, title, id: `bill-${crypto.randomUUID()}`,
       ...upcomingBillDate(input.dueOn),
@@ -1014,11 +1028,21 @@ export const usePockoStore = create<PockoState>((set, get) => {
     }));
   }),
 
-  updateUpcomingBillDate: (id, dueOn) => saveMoney(async () => {
-    const date = upcomingBillDate(dueOn);
-    if (!get().upcomingBills.some((bill) => bill.id === id)) throw new Error('Tagihan sudah tidak tersedia.');
-    await updateUpcomingBillDateInDb(id, date);
-    set((state) => ({ upcomingBills: state.upcomingBills.map((bill) => bill.id === id ? { ...bill, ...date } : bill) }));
+  updateUpcomingBill: (id, input) => saveMoney(async () => {
+    const state = get();
+    const previous = state.upcomingBills.find((bill) => bill.id === id);
+    const account = state.accounts.find((item) => item.id === input.accountId);
+    if (!previous || !account || !input.title.trim() || !Number.isSafeInteger(input.amount) || input.amount <= 0) {
+      throw new Error('Check the bill, amount and payment account.');
+    }
+    const available = state.safeToSpend + (previous.reservedAmount ?? 0);
+    const bill = {
+      ...input, id, title: input.title.trim(), accountName: account.name, ...upcomingBillDate(input.dueOn),
+      reservedAmount: Math.min(Math.max(available, 0), input.amount),
+    };
+    const safe = await updateUpcomingBillInDb(bill);
+    set({ upcomingBills: state.upcomingBills.map((item) => item.id === id ? bill : item),
+      safeToSpend: safe ?? available - bill.reservedAmount });
   }),
 
   removeUpcomingBill: (id) => saveMoney(async () => {
@@ -1041,7 +1065,12 @@ export const usePockoStore = create<PockoState>((set, get) => {
     }));
   }),
 
-  addSubscription: (input) => saveMoney(async () => {
+  removeSubscription: (id) => saveMoney(async () => {
+    await deleteSubscriptionInDb(id);
+    set((state) => ({ subscriptions: state.subscriptions.filter((sub) => sub.id !== id) }));
+  }),
+
+  saveSubscription: (input, id) => saveMoney(async () => {
     const state = get();
     const name = input.name.trim();
     const cadence = input.cadence.trim();
@@ -1051,11 +1080,15 @@ export const usePockoStore = create<PockoState>((set, get) => {
     if (input.accountId && !state.accounts.some((item) => item.id === input.accountId)) {
       throw new Error('Choose an available account.');
     }
+    const existing = state.subscriptions.find((sub) => sub.id === id);
+    if (id && !existing) throw new Error('Subscription no longer exists.');
     const subscription: SubscriptionItem = {
-      ...input, name, cadence, id: `sub-${crypto.randomUUID()}`, active: true,
+      ...input, name, cadence, id: id ?? `sub-${crypto.randomUUID()}`, active: existing?.active ?? true,
     };
-    await insertSubscriptionToDb(subscription, state.subscriptions.length);
-    set((current) => ({ subscriptions: [...current.subscriptions, subscription] }));
+    await saveSubscriptionToDb(subscription, existing ? undefined : state.subscriptions.length);
+    set({ subscriptions: existing
+      ? state.subscriptions.map((sub) => sub.id === id ? subscription : sub)
+      : [...state.subscriptions, subscription] });
   }),
   reviewTransaction: (id, reaction) => {
     const target = get().reviewQueue.find((tx) => tx.id === id);
@@ -1074,11 +1107,9 @@ export const usePockoStore = create<PockoState>((set, get) => {
     const today = jakartaDate();
     const upcoming = challenge.days.findIndex((day) => day.status === 'upcoming');
     if (!challenge.title || upcoming < 0 || challenge.lastActionOn === today) {
-      throw new Error('Tantangan ini sudah tercatat atau siklusnya selesai.');
+      throw new Error('You already logged today or completed this cycle.');
     }
-    const contributionId = 'c-habit-' + crypto.randomUUID();
-    const goal = state.goalBucket;
-    const remote = await recordSavingHabitToDb(challenge.id, completed, goal.title ? goal.id : null, contributionId);
+    const remote = await recordSavingHabitToDb(challenge.id, completed);
     const index = remote ? remote.day_index - 1 : upcoming;
     const amount = remote?.amount ?? (completed ? challenge.dailySaving : 0);
     const newChallenge: HabitChallenge = {
@@ -1088,41 +1119,49 @@ export const usePockoStore = create<PockoState>((set, get) => {
       actedToday: true,
       lastActionOn: remote?.day ?? today,
       days: challenge.days.map((day, dayIndex) => dayIndex === index ? {
-        ...day, status: completed ? 'done' : 'missed',
+        ...day, status: completed ? 'done' : 'missed', saving: challenge.dailySaving,
       } : day),
-      insight: completed ? 'Hemat ' + formatIDR(amount) + ' hari ini.' : 'Hari ini dilewati.',
+      insight: completed ? 'Saved ' + formatIDR(amount) + ' today.' : 'Skipped today.',
     };
 
-    const saved = remote ? remote.goal_saved : completed && goal.title ? goal.savedAmount + amount : null;
-    set({
-      [key]: newChallenge,
-      goalBucket: saved === null ? goal : {
-        ...goal,
-        savedAmount: saved,
-        status: remote?.goal_status ?? (saved >= goal.targetAmount ? 'Goal reached' : 'On track'),
-        contributions: [{
-          id: contributionId, source: challenge.title, subtitle: 'Completed today', amount,
-          iconKey: habit === 'coffee' ? 'coffee' : 'autosave',
-        }, ...goal.contributions],
-      },
-    });
+    set({ [key]: newChallenge });
   }),
 
-  resetCoffeeChallenge: (habit = 'coffee') => {
+  correctCheckpoint: (habit, index, status) => saveMoney(async () => {
+    const key = habit === 'lunch' ? 'lunchChallenge' : 'coffeeChallenge';
+    const challenge = get()[key];
+    const previous = challenge.days[index];
+    if (!previous || previous.status === 'upcoming' || previous.status === status) return;
+    const undo = status === 'upcoming';
+    if (undo && index !== challenge.currentDay - 1) throw new Error('Only the latest day can be undone.');
+    const remote = await correctCheckpointInDb(challenge, index, status);
+    const amount = previous.saving ?? challenge.dailySaving;
+    const delta = (status === 'done' ? amount : 0) - (previous.status === 'done' ? amount : 0);
+    const lastActionOn = undo ? undefined : challenge.lastActionOn;
+    const next: HabitChallenge = {
+      ...challenge, lastActionOn, actedToday: lastActionOn === jakartaDate(),
+      currentDay: undo ? Math.max(1, index) : challenge.currentDay,
+      keptSoFar: remote ?? Math.max(0, challenge.keptSoFar + delta),
+      days: challenge.days.map((day, i) => i === index ? { ...day, status, saving: undo ? undefined : amount } : day),
+    };
+    set({ [key]: next });
+  }),
+
+  resetCoffeeChallenge: (habit = 'coffee') => saveMoney(async () => {
     const key = habit === 'lunch' ? 'lunchChallenge' : 'coffeeChallenge';
     const challenge = get()[key];
     const next = { ...EMPTY_CHALLENGE, id: challenge.id, title: challenge.title, dailySaving: challenge.dailySaving,
       lastActionOn: challenge.lastActionOn, actedToday: challenge.lastActionOn === jakartaDate() };
+    await syncChallengeToDb(next);
     set({ [key]: next });
-    void syncChallengeToDb(next);
-  },
+  }),
 
   updateHabitChallenge: ({ title, dailySaving, resetCycle, habit = 'coffee' }) => saveMoney(async () => {
     const state = get();
     const key = habit === 'lunch' ? 'lunchChallenge' : 'coffeeChallenge';
     const ch = state[key];
     if (!title.trim() || !Number.isSafeInteger(dailySaving) || dailySaving < 5000) {
-      throw new Error('Isi nama tantangan dan penghematan minimal Rp5.000.');
+      throw new Error('Enter a challenge name and daily savings of at least Rp5.000.');
     }
     const freshCycle = resetCycle || !ch.title;
     const nextChallenge: HabitChallenge = {
@@ -1145,72 +1184,6 @@ export const usePockoStore = create<PockoState>((set, get) => {
     set({ [key]: nextChallenge });
   }),
 
-  addGoalMoney: (amount, label = 'Manual boost') => {
-    if (amount <= 0) return;
-    const state = get();
-    const sourceId = defaultSpendAccountId(state.accounts);
-    const sourceAccount = state.accounts.find((account) => account.id === sourceId);
-    if (!state.goalBucket.title || !sourceAccount || sourceAccount.balance < amount) return;
-    const nextSaved = Math.round(state.goalBucket.savedAmount + amount);
-    const newContribution: GoalContribution = {
-      id: `c-add-${Date.now()}`,
-      source: label,
-      subtitle: 'Added from ' + sourceAccount.name,
-      amount,
-      iconKey: 'deposit',
-    };
-    const nextGoal: GoalBucket = {
-      ...state.goalBucket,
-      savedAmount: nextSaved,
-      status: nextSaved >= state.goalBucket.targetAmount ? 'Goal reached' : 'On track',
-      contributions: [newContribution, ...state.goalBucket.contributions],
-    };
-
-    const nextBalance = sourceAccount.balance - amount;
-    const nextSafeToSpend = Math.max(0, Math.round(state.safeToSpend - amount));
-
-    set({
-      goalBucket: nextGoal,
-      accounts: state.accounts.map((acc) =>
-        acc.id === sourceAccount.id ? { ...acc, balance: nextBalance } : acc
-      ),
-      safeToSpend: nextSafeToSpend,
-    });
-
-    void syncGoalContributionToDb(nextGoal, newContribution, sourceAccount.id);
-    void syncAccountAndBudgetToDb(sourceAccount.id, nextBalance, nextSafeToSpend);
-  },
-
-  updateGoalSettings: ({ title, targetAmount, targetDate, autoSaveWeekly, roundUpEnabled }) => saveMoney(async () => {
-    if (!title.trim() || !Number.isSafeInteger(targetAmount) || targetAmount < 100000 ||
-        !Number.isSafeInteger(autoSaveWeekly) || autoSaveWeekly < 0) {
-      throw new Error('Enter a goal of at least Rp100,000 and a valid weekly savings amount.');
-    }
-    const state = get();
-    const cleanTarget = Math.max(100000, Math.round(targetAmount));
-    const remaining = Math.max(0, cleanTarget - state.goalBucket.savedAmount);
-    const weeklyNeeded = Math.max(50000, Math.ceil(remaining / 9 / 10000) * 10000);
-    const nextGoal: GoalBucket = {
-      ...state.goalBucket,
-      title: title.trim() || state.goalBucket.title,
-      targetAmount: cleanTarget,
-      targetDate: targetDate.trim() || state.goalBucket.targetDate,
-      autoSaveWeekly: Math.max(0, Math.round(autoSaveWeekly)),
-      roundUpEnabled,
-      status: state.goalBucket.savedAmount >= cleanTarget ? 'Goal reached' : 'On track',
-      paceNote: `${formatIDR(weeklyNeeded)} a week gets you there by ${targetDate.trim() || state.goalBucket.targetDate}`,
-    };
-
-    await syncGoalSettingsToDb(nextGoal, !state.goalBucket.title);
-    set((current) => ({
-      goalBucket: {
-        ...nextGoal,
-        savedAmount: current.goalBucket.savedAmount,
-        contributions: current.goalBucket.contributions,
-      },
-    }));
-  }),
-
   setAiOpen: (open) => set({ aiOpen: open }),
 
   sendAiMessage: (text) => {
@@ -1226,7 +1199,7 @@ export const usePockoStore = create<PockoState>((set, get) => {
     set({
       chatMessages: [...state.chatMessages, userMsg, reply],
     });
-    void syncChatMessagePairToDb(userMsg, reply, state.goalBucket.title ? state.goalBucket.id : null);
+    void syncChatMessagePairToDb(userMsg, reply, null);
   },
   };
 });
@@ -1258,7 +1231,7 @@ export function useDaySnapshots() {
   const range = usePockoStore((state) => state.spendDateRange);
   return useMemo(() => ({
     ...buildDaySnapshots(transactions, today),
-    custom: range ? buildSpendSnapshot(transactions, range, 'Rentang tanggal') : null,
+    custom: range ? buildSpendSnapshot(transactions, range, 'Date range') : null,
   }), [transactions, today, range]);
 }
 
@@ -1286,7 +1259,7 @@ export function useMonthlyBudgets(day: DayPresetId = 'today', offset = 0) {
     return [...budgetSettingsForCycle(budgets, cycleStart).values()].filter((budget) => !budget.paused).map((budget) => {
       const spent = spentByCategory.get(categoryKey(budget.category)) ?? 0;
       return { ...budget, spent, remaining: budget.limit - spent };
-    }).sort((a, b) => a.category.localeCompare(b.category, 'id'));
+    }).sort((a, b) => a.category.localeCompare(b.category, 'en'));
   }, [budgets, cycleStart, nextCycle, today, transactions]);
 }
 
@@ -1320,7 +1293,6 @@ if (!isSupabaseConfigured() && typeof window !== 'undefined') {
       reviewedTransactions: state.reviewedTransactions,
       coffeeChallenge: state.coffeeChallenge,
       lunchChallenge: state.lunchChallenge,
-      goalBucket: state.goalBucket,
       chatMessages: state.chatMessages,
     };
     if (!(Object.keys(workspace) as (keyof LocalWorkspace)[]).some((key) => state[key] !== previous[key])) return;

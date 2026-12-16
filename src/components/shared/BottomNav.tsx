@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Layers, Trophy, Wallet } from 'lucide-react';
+import { Home, Plus, Layers, Trophy, Wallet } from 'lucide-react';
 import { usePockoStore } from '../../store/usePockoStore';
 import type { TabId } from '../../types/pocko';
 
@@ -13,6 +13,7 @@ const NAV_ITEMS: { id: TabId; label: string; icon: React.FC<{ className?: string
 export const BottomNav: React.FC = () => {
   const activeTab = usePockoStore((s) => s.activeTab);
   const setActiveTab = usePockoStore((s) => s.setActiveTab);
+  const quickAdd = usePockoStore((s) => s.setQuickAddSpendOpen);
   const reviewCount = usePockoStore((s) => s.reviewQueue.length);
 
   return (
@@ -24,11 +25,17 @@ export const BottomNav: React.FC = () => {
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
           return (
+            <React.Fragment key={id}>
+              {id === 'review' && (
+                <button type="button" aria-label="Add expense" onClick={() => quickAdd(true)}
+                  className="mx-1 grid h-12 w-12 shrink-0 cursor-pointer place-items-center rounded-full bg-blue-600 text-white shadow-md transition hover:bg-blue-700 active:scale-95">
+                  <Plus aria-hidden className="h-6 w-6" />
+                </button>
+              )}
             <button
-              key={id}
               type="button"
               onClick={() => setActiveTab(id)}
-              className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[11px] font-semibold transition-all ${
+              className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[10px] min-[380px]:text-[11px] font-semibold transition-all ${
                 isActive
                   ? 'bg-zinc-900/6 text-zinc-900 dark:bg-white/10 dark:text-white'
                   : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
@@ -44,6 +51,7 @@ export const BottomNav: React.FC = () => {
               </div>
               <span>{label}</span>
             </button>
+            </React.Fragment>
           );
         })}
       </nav>

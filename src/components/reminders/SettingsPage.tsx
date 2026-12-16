@@ -1,20 +1,22 @@
+import { AmountInput } from '../shared/AmountInput';
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, BellRing, Play, Plus, Trash2, X } from 'lucide-react';
+import { SalarySettings } from '../money/IncomePanel';
+import { SwipeRow } from '../shared/SwipeRow';
+import { Bell, BellRing, Play, Plus, ChevronLeft } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '../../data/expenseCategories';
 import { usePockoStore } from '../../store/usePockoStore';
 import type { ReminderScheduleType, SpendTimeSlot } from '../../types/pocko';
 import { formatIDRCompact } from '../../utils/currency';
 
 const SCHEDULE_LABELS: Record<ReminderScheduleType, string> = {
-  weekday: 'Sen–Jum',
-  weekend: 'Sab–Min',
-  daily: 'Setiap hari',
+  weekday: 'Mon–Fri',
+  weekend: 'Sat–Sun',
+  daily: 'Every day',
 };
 
-export const RemindersSettingsModal: React.FC = () => {
-  const open = usePockoStore((s) => s.remindersModalOpen);
-  const setOpen = usePockoStore((s) => s.setRemindersModalOpen);
+export const SettingsPage: React.FC = () => {
+  const [salary, setSalary] = useState(false);
+  const setOpen = usePockoStore((s) => s.setSettingsOpen);
   const reminderRules = usePockoStore((s) => s.reminderRules);
   const toggleReminderRule = usePockoStore((s) => s.toggleReminderRule);
   const updateReminderRuleTime = usePockoStore((s) => s.updateReminderRuleTime);
@@ -33,7 +35,7 @@ export const RemindersSettingsModal: React.FC = () => {
   const [timeStr, setTimeStr] = useState('15:30');
   const [scheduleType, setScheduleType] = useState<ReminderScheduleType>('weekday');
   const [quickMerchant, setQuickMerchant] = useState('');
-  const [quickCategory, setQuickCategory] = useState('Kopi');
+  const [quickCategory, setQuickCategory] = useState('Coffee');
   const [quickAmount, setQuickAmount] = useState('30000');
 
   const requestPushPermission = async () => {
@@ -46,14 +48,14 @@ export const RemindersSettingsModal: React.FC = () => {
     e.preventDefault();
     if (!title.trim()) return;
     const [hhRaw, mmRaw] = timeStr.split(':');
-    const hour = Math.min(23, Math.max(0, Number(hhRaw) || 9));
+    const hour = Math.min(23, Math.max(0, Number(hhRaw) || 0));
     const minute = Math.min(59, Math.max(0, Number(mmRaw) || 0));
     const timeSlot: SpendTimeSlot =
       hour < 11 ? 'morning' : hour < 16 ? 'afternoon' : hour < 20 ? 'evening' : 'late_night';
 
     addReminderRule({
       title,
-      message: message || `Waktunya ${title.trim()} — ada pengeluaran yang perlu dicatat?`,
+      message: message || `Time for ${title.trim()}. Any expenses to log?`,
       hour,
       minute,
       scheduleType,
@@ -70,22 +72,22 @@ export const RemindersSettingsModal: React.FC = () => {
   };
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 backdrop-blur-xs sm:items-center"
-          onClick={() => setOpen(false)}
-        >
-          <motion.div
-            initial={{ y: 24, opacity: 0, scale: 0.97 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 16, opacity: 0, scale: 0.97 }}
-            onClick={(e) => e.stopPropagation()}
-            className="pocko-card max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-[28px] p-5"
-          >
+    <main className="mx-auto min-h-dvh w-full max-w-xl px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-24">
+      <header className="mb-5 flex items-center gap-3">
+        <button type="button" onClick={() => setOpen(false)} aria-label="Back"
+          className="pocko-card grid h-9 w-9 cursor-pointer place-items-center rounded-full">
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <h1 className="text-xl font-extrabold">Settings</h1>
+      </header>
+      <div className="pocko-card mb-4 grid grid-cols-2 rounded-full p-1 text-sm font-bold">
+        {['Notifications', 'Automatic salary'].map((label, index) => (
+          <button type="button" key={label} aria-pressed={salary === Boolean(index)} onClick={() => setSalary(Boolean(index))}
+            className="cursor-pointer rounded-full py-2 aria-pressed:bg-blue-600 aria-pressed:text-white">{label}</button>
+        ))}
+      </div>
+      {salary ? <SalarySettings /> : (
+        <section className="pocko-card rounded-[24px] p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
@@ -93,31 +95,24 @@ export const RemindersSettingsModal: React.FC = () => {
                 </span>
                 <div>
                   <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
-                    Pengingat
+                    Reminders
                   </h3>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-300"
-              >
-                <X className="h-4 w-4" />
-              </button>
             </div>
 
             {/* Browser Push Notification Permission Banner */}
             {notifPerm !== 'unsupported' && notifPerm !== 'granted' && (
               <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-blue-50 px-3.5 py-2.5 dark:bg-blue-500/15">
                 <div className="text-xs font-medium text-blue-900 dark:text-blue-200">
-                  Izinkan notifikasi sistem saat Pocko terbuka.
+                  Allow system notifications while Pocko is open.
                 </div>
                 <button
                   type="button"
                   onClick={() => void requestPushPermission()}
                   className="shrink-0 cursor-pointer rounded-full bg-blue-600 px-3 py-1.5 text-[11px] font-bold text-white"
                 >
-                  Izinkan
+                  Allow
                 </button>
               </div>
             )}
@@ -127,15 +122,17 @@ export const RemindersSettingsModal: React.FC = () => {
               {reminderRules.map((rule) => {
                 const timeValue = `${String(rule.hour).padStart(2, '0')}:${String(rule.minute).padStart(2, '0')}`;
                 return (
+                  <SwipeRow key={rule.id} label={rule.title} onDelete={() => {
+                    if (window.confirm(`Delete reminder ${rule.title}?`)) deleteReminderRule(rule.id);
+                  }}>
                   <div
-                    key={rule.id}
                     className={`rounded-2xl border p-3.5 transition ${
                       rule.enabled
                         ? 'border-zinc-900/8 bg-zinc-50/80 dark:border-white/10 dark:bg-white/5'
                         : 'border-zinc-900/5 bg-zinc-50/40 opacity-60 dark:border-white/5 dark:bg-white/[0.02]'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex items-start gap-2.5">
                         <span className="mt-0.5 text-lg">{rule.emoji}</span>
                         <div>
@@ -176,7 +173,7 @@ export const RemindersSettingsModal: React.FC = () => {
                       <div className="flex shrink-0 items-center gap-1.5">
                         <button
                           type="button"
-                          title="Simulasikan notifikasi sekarang"
+                          title="Preview notification"
                           onClick={() => {
                             triggerReminderPreview(rule);
                             setOpen(false);
@@ -184,7 +181,7 @@ export const RemindersSettingsModal: React.FC = () => {
                           className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800 transition hover:bg-amber-200 dark:bg-amber-500/20 dark:text-amber-300"
                         >
                           <Play className="h-2.5 w-2.5 fill-current" />
-                          Tes
+                          Test
                         </button>
                         <button
                           type="button"
@@ -197,17 +194,10 @@ export const RemindersSettingsModal: React.FC = () => {
                         >
                           {rule.enabled ? 'On' : 'Off'}
                         </button>
-                        <button
-                          type="button"
-                          aria-label={`Delete ${rule.title}`}
-                          onClick={() => deleteReminderRule(rule.id)}
-                          className="cursor-pointer rounded-full p-1 text-zinc-400 hover:text-rose-500"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
                       </div>
                     </div>
                   </div>
+                  </SwipeRow>
                 );
               })}
             </div>
@@ -220,7 +210,7 @@ export const RemindersSettingsModal: React.FC = () => {
                 className="mt-4 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-dashed border-zinc-300 py-3 text-xs font-bold text-zinc-700 transition hover:bg-zinc-50 dark:border-white/15 dark:text-zinc-200 dark:hover:bg-white/5"
               >
                 <Plus className="h-4 w-4" />
-                Tambah jadwal pengingat baru
+                Add reminder
               </button>
             ) : (
               <form
@@ -230,14 +220,14 @@ export const RemindersSettingsModal: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-800 dark:text-white">
                     <Bell className="h-3.5 w-3.5 text-amber-500" />
-                    Pengingat baru
+                    New reminder
                   </span>
                   <button
                     type="button"
                     onClick={() => setAdding(false)}
                     className="text-[11px] font-semibold text-zinc-400"
                   >
-                    Batal
+                    Cancel
                   </button>
                 </div>
                 <input
@@ -245,14 +235,14 @@ export const RemindersSettingsModal: React.FC = () => {
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Judul (mis. Ngopi sore / Belanja mingguan)"
+                  placeholder="Title (e.g. Afternoon coffee)"
                   className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium text-zinc-900 outline-none dark:bg-[#0B151D] dark:text-white"
                 />
                 <input
                   type="text"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Pesan notif (mis. Habis beli es kopi? Jangan lupa catat!)"
+                  placeholder="Reminder message"
                   className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium text-zinc-900 outline-none dark:bg-[#0B151D] dark:text-white"
                 />
                 <div className="grid grid-cols-3 gap-2">
@@ -263,21 +253,20 @@ export const RemindersSettingsModal: React.FC = () => {
                     className="tabular-nums rounded-xl bg-white px-2.5 py-2 text-xs font-bold text-zinc-900 outline-none dark:bg-[#0B151D] dark:text-white"
                   />
                   <select
-                    aria-label="Jadwal pengingat"
+                    aria-label="Reminder schedule"
                     value={scheduleType}
                     onChange={(e) => setScheduleType(e.target.value as ReminderScheduleType)}
                     className="rounded-xl bg-white px-2.5 py-2 text-xs font-bold text-zinc-900 outline-none dark:bg-[#0B151D] dark:text-white"
                   >
-                    <option value="weekday">Sen–Jum</option>
-                    <option value="weekend">Sab–Min</option>
-                    <option value="daily">Setiap hari</option>
+                    <option value="weekday">Mon–Fri</option>
+                    <option value="weekend">Sat–Sun</option>
+                    <option value="daily">Every day</option>
                   </select>
-                  <input
-                    type="number"
+                  <AmountInput
                     min="5000"
                     step="5000"
                     value={quickAmount}
-                    onChange={(e) => setQuickAmount(e.target.value)}
+                    onValueChange={setQuickAmount}
                     placeholder="Rp"
                     className="tabular-nums rounded-xl bg-white px-2.5 py-2 text-xs font-bold text-zinc-900 outline-none dark:bg-[#0B151D] dark:text-white"
                   />
@@ -287,11 +276,11 @@ export const RemindersSettingsModal: React.FC = () => {
                     type="text"
                     value={quickMerchant}
                     onChange={(e) => setQuickMerchant(e.target.value)}
-                    placeholder="Merchant cepat (e.g. Kopi Sore)"
+                    placeholder="Merchant (e.g. Coffee shop)"
                     className="rounded-xl bg-white px-3 py-2 text-xs font-medium text-zinc-900 outline-none dark:bg-[#0B151D] dark:text-white"
                   />
                   <select
-                    aria-label="Kategori pengingat"
+                    aria-label="Reminder category"
                     value={quickCategory}
                     onChange={(e) => setQuickCategory(e.target.value)}
                     className="rounded-xl bg-white px-2.5 py-2 text-xs font-bold text-zinc-900 outline-none dark:bg-[#0B151D] dark:text-white"
@@ -305,13 +294,12 @@ export const RemindersSettingsModal: React.FC = () => {
                   type="submit"
                   className="w-full cursor-pointer rounded-full bg-blue-600 py-2.5 text-xs font-bold text-white"
                 >
-                  Simpan pengingat
+                  Save reminder
                 </button>
               </form>
             )}
-          </motion.div>
-        </motion.div>
+        </section>
       )}
-    </AnimatePresence>
+    </main>
   );
 };

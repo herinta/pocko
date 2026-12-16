@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" sizes="192x192" href="%BASE_URL%pocko-192.png" />
@@ -9,7 +9,8 @@
     <meta name="theme-color" content="#F7F6F2" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Pocko" />
-    <title>pocko — See what's left, not what's gone</title>
+    <title>Pocko</title>
+    <link rel="stylesheet" href="/src/glacier.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -19,6 +20,13 @@
   </head>
   <body class="antialiased selection:bg-emerald-200 selection:text-zinc-900">
     <div id="root"></div>
+    <div id="splash" role="status" aria-label="Loading Pocko">
+      <div class="splash-brand">
+        <div class="splash-icon"><img alt="" width="88" height="88" src="%BASE_URL%pocko-192.png" /></div>
+        <strong>pocko</strong>
+        <div class="splash-progress" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

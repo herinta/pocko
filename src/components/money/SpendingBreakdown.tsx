@@ -20,7 +20,7 @@ export function SpendingBreakdown({ embedded = false, onBack }: SpendingBreakdow
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {onBack && (
-            <button type="button" aria-label="Kembali ke Money" onClick={onBack}
+            <button type="button" aria-label="Back to Money" onClick={onBack}
               className="grid h-9 w-9 cursor-pointer place-items-center rounded-full bg-white shadow-xs dark:bg-white/10">
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -30,13 +30,13 @@ export function SpendingBreakdown({ embedded = false, onBack }: SpendingBreakdow
             <p className="tabular-nums text-xs text-zinc-500 dark:text-zinc-400">{data.dateRange}</p>
           </div>
         </div>
-        <div className="flex rounded-full bg-zinc-100 p-1 dark:bg-white/8" aria-label="Periode pengeluaran">
+        <div className="flex rounded-full bg-zinc-100 p-1 dark:bg-white/8" aria-label="Spending period">
           {(['week', 'month'] as const).map((option) => (
             <button key={option} type="button" aria-pressed={period === option}
               onClick={() => { setPeriod(option); setSelected(null); }}
               className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold ${period === option
                 ? 'bg-white shadow-xs dark:bg-[#1E2E3B]' : 'text-zinc-500 dark:text-zinc-400'}`}>
-              {option === 'week' ? 'Minggu' : 'Bulan'}
+              {option === 'week' ? 'Week' : 'Month'}
             </button>
           ))}
         </div>
@@ -64,10 +64,10 @@ export function SpendingBreakdown({ embedded = false, onBack }: SpendingBreakdow
               </ResponsiveContainer>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <span className="max-w-28 truncate text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
-                  {activeCategory?.name ?? 'Total pengeluaran'}
+                  {activeCategory?.name ?? 'Total spending'}
                 </span>
                 <strong className="tabular-nums text-lg">{formatIDR(activeCategory?.amount ?? data.totalSpent)}</strong>
-                {activeCategory && <span className="tabular-nums text-xs text-zinc-500">{activeCategory.percentage.toLocaleString('id-ID')}%</span>}
+                {activeCategory && <span className="tabular-nums text-xs text-zinc-500">{activeCategory.percentage.toLocaleString('en-GB')}%</span>}
               </div>
             </div>
             <p className={`tabular-nums text-xs font-semibold ${data.difference && data.difference > 0
@@ -76,7 +76,7 @@ export function SpendingBreakdown({ embedded = false, onBack }: SpendingBreakdow
         ) : (
           <div className="py-7">
             <strong className="tabular-nums block text-2xl">{formatIDR(0)}</strong>
-            <p className="mt-1 text-sm text-zinc-500">Belum ada pengeluaran {data.periodLabel.toLowerCase()}.</p>
+            <p className="mt-1 text-sm text-zinc-500">No expenses {data.periodLabel.toLowerCase()}.</p>
           </div>
         )}
       </div>
@@ -93,7 +93,7 @@ export function SpendingBreakdown({ embedded = false, onBack }: SpendingBreakdow
                   <span className="wrap-break-word">{category.name}</span>
                 </span>
                 <span className="tabular-nums flex shrink-0 gap-3 text-right">
-                  <span className="text-xs text-zinc-500">{category.percentage.toLocaleString('id-ID')}%</span>
+                  <span className="text-xs text-zinc-500">{category.percentage.toLocaleString('en-GB')}%</span>
                   <span>{formatIDR(category.amount)}</span>
                 </span>
               </button>
