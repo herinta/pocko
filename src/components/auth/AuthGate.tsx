@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../../../utils/supabase';
 import { WORKSPACE_ID } from '../../lib/pockoSupabase';
 import { usePockoStore } from '../../store/usePockoStore';
+import { ScenicBackdrop } from '../shared/ScenicBackdrop';
 import { PockoLogo } from '../shared/PockoLogo';
 
 const loginEmail = import.meta.env.VITE_POCKO_OWNER_EMAIL?.trim();
@@ -160,6 +161,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   return (
     <main className="grid min-h-dvh place-items-center p-4 text-zinc-900">
+      <ScenicBackdrop />
       <section className="w-full max-w-sm pocko-card p-6">
         <PockoLogo />
         {!supabase ? (

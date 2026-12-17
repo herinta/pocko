@@ -87,10 +87,10 @@ export const DesktopBentoDashboard: React.FC = () => {
         <div className="mx-auto min-h-0 w-full max-w-[1260px] flex-1">
           {activeTab === 'home' && (
             <div className="desktop-overview grid h-full grid-cols-2 gap-6">
-              <section className="pocko-card meadow-panel min-h-0 min-w-0 p-5">
+              <section className="min-h-0 min-w-0 py-5">
                 <HomeView embedded />
               </section>
-              <section className="pocko-card peach-panel min-h-0 min-w-0 p-5">
+              <section className="min-h-0 min-w-0 py-5">
                 <MoneyView embedded />
               </section>
             </div>
@@ -109,7 +109,7 @@ export const DesktopBentoDashboard: React.FC = () => {
           )}
           {activeTab === 'money' && moneySubView === 'overview' && (
             <div className="grid grid-cols-12 gap-6">
-              <div className="pocko-card peach-panel col-span-6 p-6">
+              <div className="col-span-6 py-6">
                 <MoneyView embedded />
               </div>
               <div className="col-span-6">
@@ -120,7 +120,7 @@ export const DesktopBentoDashboard: React.FC = () => {
 
           {activeTab === 'review' && (
             <div className="grid grid-cols-12 gap-6">
-              <div className="pocko-card col-span-7 flex flex-col items-center justify-center p-8">
+              <div className="col-span-7 flex flex-col items-center justify-center p-8">
                 <ReviewDeckView embedded />
               </div>
 

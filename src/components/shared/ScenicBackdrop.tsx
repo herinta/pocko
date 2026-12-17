@@ -3,18 +3,20 @@ import React from 'react';
 interface ScenicBackdropProps {
   variant?: 'meadow' | 'peach';
   darkMode?: boolean;
+  embedded?: boolean;
 }
 
 export const ScenicBackdrop: React.FC<ScenicBackdropProps> = ({
   variant = 'meadow',
   darkMode = false,
+  embedded = false,
 }) => {
   const isPeach = variant === 'peach';
 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden select-none"
+      className={`pointer-events-none inset-0 -z-10 overflow-hidden select-none ${embedded ? "absolute" : "fixed"}`}
     >
       {/* Top gradient sky */}
       <div
@@ -30,8 +32,12 @@ export const ScenicBackdrop: React.FC<ScenicBackdropProps> = ({
       />
 
       {!darkMode && (
-        <svg className="absolute inset-x-0 top-12 h-28 w-full" viewBox="0 0 400 110" fill="white" opacity=".48">
+        <svg className="absolute left-0 top-12 h-28 w-1/2" preserveAspectRatio="xMinYMid meet" viewBox="0 0 200 110" fill="white" opacity=".48">
           <path d="M-10 69c0-9 7-16 17-16a25 25 0 0 1 48-6c12-4 22 3 22 12 7 0 12 4 12 10Z" />
+        </svg>
+      )}
+      {!darkMode && (
+        <svg className="absolute right-0 top-12 h-28 w-1/2" preserveAspectRatio="xMaxYMid meet" viewBox="200 0 200 110" fill="white" opacity=".48">
           <path d="M301 46c0-6 6-12 14-12a17 17 0 0 1 24-9c7-22 42-22 48 4 14-1 21 7 21 17Z" />
         </svg>
       )}
@@ -55,22 +61,16 @@ export const ScenicBackdrop: React.FC<ScenicBackdropProps> = ({
         </svg>
       )}
 
-      {/* Landscape SVG: rolling hills, winding path, sun/moon & little trees */}
+      <div className="absolute inset-x-0 top-24 bottom-0">
+        <div className="absolute left-[79%] top-[23.6%] aspect-square w-[16%] max-w-24 -translate-x-1/2 -translate-y-1/2 rounded-full"
+          style={{ background: darkMode ? '#FBBF24' : '#F8D468', opacity: darkMode ? 0.24 : 0.88 }} />
+      </div>
       <svg
         className="absolute inset-x-0 bottom-0 top-24 h-[calc(100%-6rem)] w-full"
         viewBox="0 0 400 500"
         fill="none"
         preserveAspectRatio="none"
       >
-        {/* Warm sun / moon orb */}
-        <circle
-          cx="316"
-          cy="118"
-          r="28"
-          fill={darkMode ? '#FBBF24' : '#F8D468'}
-          opacity={darkMode ? '0.24' : '0.88'}
-        />
-
         {/* Back sage/forest hill */}
         <path
           d="M0 155 C95 110, 210 140, 400 112 L400 500 L0 500 Z"

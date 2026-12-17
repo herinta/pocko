@@ -4,6 +4,7 @@ import { ArrowUp, Mic, MoreHorizontal, Sparkles, X } from 'lucide-react';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { usePockoStore } from '../../store/usePockoStore';
 import { formatIDRCompact } from '../../utils/currency';
+import { ScenicBackdrop } from '../shared/ScenicBackdrop';
 import { PockoLogo } from '../shared/PockoLogo';
 
 const QUICK_PROMPTS = [
@@ -13,6 +14,7 @@ const QUICK_PROMPTS = [
 ];
 
 export const AiAssistantPanel: React.FC = () => {
+  const darkMode = usePockoStore((s) => s.darkMode);
   const aiOpen = usePockoStore((s) => s.aiOpen);
   const setAiOpen = usePockoStore((s) => s.setAiOpen);
   const chatMessages = usePockoStore((s) => s.chatMessages);
@@ -54,8 +56,9 @@ export const AiAssistantPanel: React.FC = () => {
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: '100%', opacity: 0.5 }}
             transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-            className="fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-[var(--bg-canvas)] shadow-2xl md:w-[420px]"
+            className="fixed inset-y-0 right-0 z-50 flex w-full flex-col shadow-2xl md:w-[420px]"
           >
+            <ScenicBackdrop embedded darkMode={darkMode} />
             {/* Header */}
             <header className="glass flex items-center justify-between px-4 py-3.5">
               <button

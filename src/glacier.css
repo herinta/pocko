@@ -9,8 +9,6 @@
   --foreground: #192623;
   --muted: #485953;
   --pine: #095748;
-  --meadow: #d7efe1;
-  --peach: #f9e7d3;
   --chart-secondary: #70aa98;
   --on-pine: #fff;
   --mint: #d4efe3;
@@ -30,8 +28,6 @@
   --foreground: #f6fbf9;
   --muted: #b9cbc7;
   --pine: #8ee1be;
-  --meadow: #122630;
-  --peach: #211e2b;
   --chart-secondary: #548a7b;
   --on-pine: #092f28;
   --mint: #244d46;
@@ -40,10 +36,9 @@
   --on-danger: #500f20;
 }
 body { margin: 0; }
+#root { isolation: isolate; }
 .scrim { background: rgb(9 35 28 / 35%); }
 .dark .scrim { background: rgb(0 7 13 / 58%); }
-.pocko-card.meadow-panel { background: linear-gradient(var(--meadow), transparent); }
-.pocko-card.peach-panel { background: linear-gradient(var(--peach), transparent); }
 .pocko-card, .glass, .splash-icon, .icon-btn, .segments, .btn-secondary {
   background: var(--glass);
   border: 1px solid var(--rim);

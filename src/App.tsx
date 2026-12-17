@@ -88,15 +88,14 @@ function Workspace() {
   }, [activeTab, moneySubView, settingsOpen]);
 
   if (loading) return null;
-  if (settingsOpen) return <><SettingsPage /><SpendReminderBanner /><QuickAddSpendModal /></>;
+  const backdrop = <ScenicBackdrop variant={!settingsOpen && activeTab === 'money' ? 'peach' : 'meadow'} darkMode={darkMode} />;
+  if (settingsOpen) return <>{backdrop}<SettingsPage /><SpendReminderBanner /><QuickAddSpendModal /></>;
 
   return (
     <div className="min-h-dvh w-full text-zinc-900 dark:text-white">
+      {backdrop}
       {wide ? <DesktopBentoDashboard /> : (
         <div className="relative min-h-dvh w-full overflow-x-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:hidden">
-          {(activeTab === 'home' || (activeTab === 'money' && moneySubView === 'overview')) && (
-            <ScenicBackdrop variant={activeTab === 'money' ? 'peach' : 'meadow'} darkMode={darkMode} />
-          )}
           <AnimatePresence mode="wait">
             <motion.div
               key={`${activeTab}-${moneySubView}`}
